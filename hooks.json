@@ -1,0 +1,32 @@
+{
+  "tab-composer-context-tracker": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python ./hooks/track_context.py",
+        "timeout": 5
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python ./hooks/track_context.py",
+        "timeout": 5
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "python ./hooks/track_context.py",
+        "timeout": 5
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python ./hooks/track_context.py",
+        "timeout": 5
+      }
+    ]
+  }
+}

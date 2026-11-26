@@ -1,0 +1,3871 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tab Composer</title>
+  <style>
+    :root {
+      --bg-1: var(--color-background-primary, #ffffff);
+      --bg-2: var(--color-background-secondary, #f5f7fb);
+      --bg-3: var(--color-background-tertiary, #ebeef6);
+      --bg-glass: rgba(255, 255, 255, 0.8);
+      --text-1: var(--color-text-primary, #14171f);
+      --text-2: var(--color-text-secondary, #5a6275);
+      --text-3: var(--color-text-tertiary, #8f97ac);
+      --border-1: var(--color-border-primary, #e4e8f1);
+      --border-2: var(--color-border-secondary, #cfd6e6);
+      --accent: var(--color-ring-primary, #4f75ff);
+      --accent-2: #8b5cf6;
+      --accent-3: #06b6d4;
+      --accent-soft: rgba(79, 117, 255, 0.12);
+      --accent-glow: rgba(79, 117, 255, 0.24);
+      --ok: var(--color-text-success, #16a34a);
+      --ok-bg: rgba(22, 163, 74, 0.12);
+      --warn: var(--color-text-warning, #d97706);
+      --warn-bg: rgba(217, 119, 6, 0.12);
+      --err: var(--color-text-danger, #dc2626);
+      --err-bg: rgba(220, 38, 38, 0.12);
+      --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+      --shadow-float: 0 14px 36px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+      --font-ui: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg-1: var(--color-background-primary, #111319);
+      --bg-2: var(--color-background-secondary, #171a22);
+      --bg-3: var(--color-background-tertiary, #212531);
+      --bg-glass: rgba(20, 23, 31, 0.82);
+      --text-1: var(--color-text-primary, #eef1f8);
+      --text-2: var(--color-text-secondary, #9aa4b8);
+      --text-3: var(--color-text-tertiary, #687186);
+      --border-1: var(--color-border-primary, #252a37);
+      --border-2: var(--color-border-secondary, #343b4e);
+      --accent: var(--color-ring-primary, #6e93ff);
+      --accent-2: #a78bfa;
+      --accent-3: #22d3ee;
+      --accent-soft: rgba(110, 147, 255, 0.16);
+      --accent-glow: rgba(110, 147, 255, 0.28);
+      --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.3);
+      --shadow-float: 0 18px 44px rgba(0, 0, 0, 0.52);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      background: var(--bg-2);
+      color: var(--text-1);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 1.5;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.no-anim *,
+    body.no-anim *::before,
+    body.no-anim *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+    /* Unified Minimalist SVG Icons + Hover Micro-Animations */
+    .ico {
+      width: 14px;
+      height: 14px;
+      display: inline-block;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 0.24s var(--ease-spring), opacity 0.18s ease;
+    }
+
+    .ico-sm { width: 12.5px; height: 12.5px; }
+    .ico-fill { fill: currentColor; stroke: none; }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100%;
+      position: relative;
+      background:
+        radial-gradient(520px circle at 8% -12%, var(--accent-soft), transparent 58%),
+        radial-gradient(460px circle at 96% 108%, rgba(139, 92, 246, 0.07), transparent 55%),
+        var(--bg-2);
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border-1);
+      background: var(--bg-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      flex-shrink: 0;
+      z-index: 12;
+      max-width: 100%;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #1b2030, #11141e);
+      border: 1px solid rgba(122, 162, 255, 0.28);
+      color: #8ab0ff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(79, 117, 255, 0.16);
+      transition: transform 0.26s var(--ease-spring), box-shadow 0.22s ease;
+    }
+
+    .brand:hover .brand-icon {
+      transform: translateY(-1px) scale(1.05);
+      box-shadow: 0 5px 14px var(--accent-glow);
+    }
+
+    .brand:hover .brand-icon .ico {
+      transform: translateX(1.5px);
+    }
+
+    .brand-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 13px;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      color: var(--text-1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: var(--text-3);
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+
+    .dot.ready { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg); }
+    .dot.fallback { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-bg); }
+    .dot.busy { background: var(--accent); animation: dotPulse 0.85s infinite ease-in-out; }
+    .dot.error { background: var(--err); box-shadow: 0 0 0 3px var(--err-bg); }
+
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(0.85); box-shadow: 0 0 0 0 var(--accent-glow); }
+      50% { transform: scale(1.22); box-shadow: 0 0 0 5px transparent; }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 29px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-1);
+      background: var(--bg-1);
+      color: var(--text-2);
+      font-size: 11.5px;
+      font-weight: 550;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.18s var(--ease-spring);
+      white-space: nowrap;
+    }
+
+    .icon-btn.square {
+      width: 29px;
+      padding: 0;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-2);
+      color: var(--text-1);
+      transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.07);
+    }
+
+    .icon-btn:active { transform: translateY(0) scale(0.95); }
+
+    .icon-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Micro-animations per icon button */
+    #toggleAutoBtn:hover .ico { transform: scale(1.16) rotate(12deg); }
+    #statsBtn:hover .bar-1 { transform: scaleY(1.28); }
+    #statsBtn:hover .bar-2 { transform: scaleY(0.82); }
+    #statsBtn:hover .bar-3 { transform: scaleY(1.18); }
+    #statsBtn .bar-1, #statsBtn .bar-2, #statsBtn .bar-3 {
+      transform-box: fill-box;
+      transform-origin: bottom;
+      transition: transform 0.24s var(--ease-spring);
+    }
+    #githubBtn:hover {
+      border-color: var(--text-2);
+      color: var(--text-1);
+    }
+    #githubBtn:hover .ico { transform: scale(1.14) rotate(-6deg); }
+    #settingsBtn:hover .ico { transform: rotate(55deg); }
+    #refreshCtxBtn:hover .ico { transform: rotate(180deg); }
+    #refreshCtxBtn.spinning .ico { animation: spin360 0.65s linear infinite; }
+
+    @keyframes spin360 {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Floating Usage Stats Popover */
+    .stats-popover {
+      position: absolute;
+      top: 52px;
+      right: 12px;
+      width: min(326px, calc(100% - 24px));
+      background: var(--bg-1);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-float);
+      z-index: 25;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(-8px) scale(0.96);
+      transform-origin: top right;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.24s var(--ease-spring);
+    }
+
+    .stats-popover.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .stats-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stats-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-1);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-tile {
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-1);
+      background: var(--bg-2);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 0.18s ease, transform 0.18s var(--ease-spring);
+    }
+
+    .stat-tile:hover {
+      border-color: var(--border-2);
+      transform: translateY(-1px);
+    }
+
+    .stat-label {
+      font-size: 10.5px;
+      color: var(--text-3);
+      font-weight: 550;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-1);
+      line-height: 1.2;
+    }
+
+    .stat-value.accent {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .stat-sub {
+      font-size: 10.5px;
+      color: var(--text-2);
+    }
+
+    .rate-bar-bg {
+      height: 4px;
+      border-radius: 999px;
+      background: var(--bg-3);
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .rate-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.4s var(--ease-spring);
+    }
+
+    .stats-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border-1);
+      font-size: 11px;
+      color: var(--text-3);
+    }
+
+    .provider-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .mini-pill {
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--bg-2);
+      border: 1px solid var(--border-1);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-2);
+    }
+
+    /* Setup Banner */
+    .setup-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 13px;
+      background: linear-gradient(90deg, var(--warn-bg), transparent);
+      border-bottom: 1px solid var(--border-1);
+      font-size: 12px;
+      color: var(--text-1);
+      flex-shrink: 0;
+    }
+
+    .setup-banner.visible {
+      display: flex;
+      animation: slideDownFade 0.24s var(--ease-spring);
+    }
+
+    @keyframes slideDownFade {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .setup-banner-btn {
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.16s var(--ease-spring), filter 0.15s ease;
+    }
+
+    .setup-banner-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    /* Subbar: Context + Quick Mode & Param Pill */
+    .subbar {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 8px 12px 6px;
+      flex-shrink: 0;
+    }
+
+    .context-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .context-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 550;
+      color: var(--text-3);
+      flex-shrink: 0;
+    }
+
+    .context-select {
+      flex: 1;
+      min-width: 0;
+      height: 27px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-1);
+      background: var(--bg-1);
+      color: var(--text-1);
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.16s ease;
+    }
+
+    .context-select:focus { border-color: var(--accent); }
+
+    .context-pill {
+      font-size: 11px;
+      color: var(--text-2);
+      background: var(--bg-1);
+      border: 1px solid var(--border-1);
+      border-radius: 999px;
+      padding: 3px 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.16s var(--ease-spring);
+    }
+
+    .context-pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .context-accordion {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.24s var(--ease-spring), opacity 0.2s ease;
+      opacity: 0;
+    }
+
+    .context-accordion.open { grid-template-rows: 1fr; opacity: 1; }
+    .context-accordion-inner { overflow: hidden; }
+
+    .context-preview {
+      max-height: 130px;
+      overflow-y: auto;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-1);
+      background: var(--bg-1);
+      font-size: 11.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ctx-msg {
+      display: flex;
+      gap: 6px;
+      line-height: 1.4;
+      color: var(--text-2);
+    }
+
+    .ctx-role {
+      font-weight: 650;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--bg-3);
+      color: var(--text-1);
+      flex-shrink: 0;
+      height: fit-content;
+    }
+
+    .ctx-text {
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      word-break: break-word;
+    }
+
+    .quick-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .seg-control {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--bg-3);
+      border: 1px solid var(--border-1);
+      border-radius: 9px;
+      padding: 2px;
+      min-width: 196px;
+      flex-shrink: 0;
+    }
+
+    .seg-indicator {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 2px;
+      width: calc((100% - 4px) / 3);
+      border-radius: 7px;
+      background: var(--bg-1);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+      transition: transform 0.28s var(--ease-spring);
+      pointer-events: none;
+    }
+
+    .seg-btn {
+      position: relative;
+      z-index: 1;
+      border: none;
+      background: transparent;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 550;
+      color: var(--text-2);
+      font-family: inherit;
+      cursor: pointer;
+      transition: color 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover:not(.active) { color: var(--text-1); }
+    .seg-btn.active { color: var(--accent); font-weight: 650; }
+
+    .param-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 26px;
+      max-width: 100%;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-1);
+      background: var(--bg-1);
+      color: var(--text-2);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      cursor: pointer;
+      transition: all 0.18s var(--ease-spring);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .param-pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+      transform: translateY(-1px);
+    }
+
+    .param-pill:hover .ico { transform: scale(1.12); }
+
+    /* Main Editor Card */
+    .editor-wrap {
+      flex: 1;
+      min-height: 120px;
+      padding: 4px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .editor-card {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-1);
+      background: var(--bg-1);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      transition: border-color 0.24s ease, box-shadow 0.3s var(--ease-spring);
+    }
+
+    .editor-card:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-card);
+    }
+
+    .editor-card.predicting {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft), 0 8px 28px var(--accent-glow);
+    }
+
+    /* Aurora Shimmer Progress Hairline */
+    .shimmer-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2.5px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 6;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        var(--accent) 25%,
+        var(--accent-2) 55%,
+        var(--accent-3) 80%,
+        transparent 100%
+      );
+      background-size: 220% 100%;
+      transition: opacity 0.2s ease;
+    }
+
+    .editor-card.predicting .shimmer-bar {
+      opacity: 1;
+      animation: shimmerSweep 1.1s linear infinite;
+    }
+
+    @keyframes shimmerSweep {
+      0% { background-position: 220% 0; }
+      100% { background-position: -120% 0; }
+    }
+
+    .editor-stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .ghost-backdrop,
+    .composer-textarea {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 16px 16px 24px 16px;
+      border: none;
+      outline: none;
+      font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 1.68;
+      letter-spacing: 0.01em;
+      tab-size: 2;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      resize: none;
+    }
+
+    .ghost-backdrop {
+      pointer-events: none;
+      z-index: 1;
+      color: transparent;
+      background: transparent;
+      user-select: none;
+    }
+
+    .mirror-before { color: transparent; }
+
+    /* Pixel-Aligned Multi-Stop Aurora Tab Accept Sweep */
+    .accept-flash {
+      color: transparent;
+      border-radius: 5px;
+      padding: 1px 0;
+      background: linear-gradient(
+        95deg,
+        rgba(79, 117, 255, 0.28) 0%,
+        rgba(139, 92, 246, 0.26) 55%,
+        rgba(6, 182, 212, 0.22) 100%
+      );
+      background-size: 200% 100%;
+      box-shadow: 0 0 14px var(--accent-soft);
+      animation: acceptAurora 500ms var(--ease-spring) forwards;
+    }
+
+    @keyframes acceptAurora {
+      0% { opacity: 0.96; background-position: 100% 0; }
+      40% { opacity: 0.88; background-position: 0% 0; }
+      100% { opacity: 0; background-position: 0% 0; }
+    }
+
+    /* Animated Ghost Text: Blur-to-Sharp Reveal + Delicate Iridescent Sheen */
+    .ghost-inline {
+      color: var(--text-3);
+      transition: opacity 0.15s ease, filter 0.18s ease;
+    }
+
+    .ghost-inline.entering {
+      animation: ghostSettle 200ms var(--ease-spring) both;
+    }
+
+    @keyframes ghostSettle {
+      from { opacity: 0.25; filter: blur(0.8px); }
+      to { opacity: 1; filter: blur(0); }
+    }
+
+    .ghost-inline.shimmer {
+      background: linear-gradient(
+        105deg,
+        var(--text-3) 0%,
+        var(--text-3) 34%,
+        var(--accent) 48%,
+        var(--accent-2) 55%,
+        var(--text-3) 68%,
+        var(--text-3) 100%
+      );
+      background-size: 260% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: ghostTextSheen 2.5s ease-in-out infinite;
+    }
+
+    .ghost-inline.dismissing {
+      opacity: 0;
+      filter: blur(1px);
+    }
+
+    @keyframes ghostTextSheen {
+      0% { background-position: 150% 0; }
+      100% { background-position: -110% 0; }
+    }
+
+    .ghost-tab-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: 6px;
+      padding: 0 6px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 650;
+      line-height: 16px;
+      vertical-align: middle;
+      transform-origin: left center;
+      box-shadow: 0 0 8px var(--accent-soft);
+      animation: badgePop 240ms var(--ease-spring) both;
+    }
+
+    @keyframes badgePop {
+      0% { opacity: 0; transform: scale(0.72) translateX(-5px); }
+      70% { opacity: 1; transform: scale(1.05) translateX(0); }
+      100% { opacity: 0.96; transform: scale(1) translateX(0); }
+    }
+
+    .composer-textarea {
+      z-index: 2;
+      background: transparent;
+      color: var(--text-1);
+      caret-color: var(--accent);
+    }
+
+    .composer-textarea::placeholder {
+      color: var(--text-3);
+      opacity: 0.72;
+    }
+
+    /* Mid-cursor Docked Suggestion Bar */
+    .mid-suggestion-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border-1);
+      background: var(--bg-2);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .mid-suggestion-bar.visible {
+      display: flex;
+      animation: slideUpPop 0.2s var(--ease-spring);
+    }
+
+    @keyframes slideUpPop {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .mid-suggestion-text {
+      flex: 1;
+      min-width: 0;
+      color: var(--text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mid-suggestion-text strong { color: var(--text-1); font-weight: 550; }
+    .mid-actions { display: flex; gap: 5px; flex-shrink: 0; }
+
+    .mini-btn {
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-2);
+      background: var(--bg-1);
+      color: var(--text-1);
+      font-size: 11px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.14s var(--ease-spring), border-color 0.14s ease;
+    }
+
+    .mini-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .mini-btn:active { transform: scale(0.94); }
+
+    .mini-btn.primary {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* @ Mention Popover */
+    .mention-popover {
+      display: none;
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 52px;
+      max-height: 190px;
+      overflow-y: auto;
+      background: var(--bg-1);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-float);
+      z-index: 20;
+      padding: 5px;
+    }
+
+    .mention-popover.open {
+      display: block;
+      animation: slideUpPop 0.18s var(--ease-spring);
+    }
+
+    .mention-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      color: var(--text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 0.12s ease, color 0.12s ease, transform 0.14s var(--ease-spring);
+    }
+
+    .mention-item.active,
+    .mention-item:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+      transform: translateX(2px);
+    }
+
+    /* Card Footer */
+    .card-footer {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border-1);
+      background: var(--bg-2);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .hints {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-3);
+      min-width: 0;
+    }
+
+    .hint-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-2);
+      background: var(--bg-1);
+      border: 1px solid var(--border-2);
+      border-radius: 5px;
+      box-shadow: 0 1px 0 var(--border-2);
+      transition: all 0.15s var(--ease-spring);
+    }
+
+    kbd.key-hit {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      transform: translateY(1px) scale(0.94);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      position: relative;
+    }
+
+    .live-stat-chip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-1);
+      border: 1px solid var(--border-1);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-2);
+      cursor: pointer;
+      transition: all 0.16s var(--ease-spring);
+    }
+
+    .live-stat-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .live-stat-chip.bump {
+      animation: statBump 300ms var(--ease-spring);
+    }
+
+    @keyframes statBump {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.1); border-color: var(--accent); color: var(--accent); }
+      100% { transform: scale(1); }
+    }
+
+    .delta-float {
+      position: absolute;
+      right: 4px;
+      bottom: 24px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      pointer-events: none;
+      animation: floatUpFade 700ms var(--ease-spring) forwards;
+    }
+
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translateY(4px) scale(0.85); }
+      25% { opacity: 1; transform: translateY(-4px) scale(1.05); }
+      100% { opacity: 0; transform: translateY(-20px) scale(0.95); }
+    }
+
+    .btn-ghost {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-1);
+      background: var(--bg-1);
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: all 0.16s var(--ease-spring);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text-1);
+      border-color: var(--border-2);
+      background: var(--bg-3);
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost:active:not(:disabled) { transform: scale(0.96); }
+    .btn-ghost:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-send {
+      height: 30px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 2px 10px var(--accent-glow);
+      transition: transform 0.18s var(--ease-spring), filter 0.15s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-send:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-send:hover:not(:disabled) .ico {
+      transform: translate(1.5px, -1.5px);
+    }
+
+    .btn-send:active:not(:disabled) { transform: scale(0.95); }
+    .btn-send:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+    /* Toast */
+    .toast {
+      position: absolute;
+      left: 50%;
+      bottom: 62px;
+      transform: translateX(-50%) translateY(10px) scale(0.94);
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--text-1);
+      color: var(--bg-1);
+      font-size: 12px;
+      font-weight: 550;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.26s var(--ease-spring);
+      z-index: 50;
+      white-space: nowrap;
+      box-shadow: var(--shadow-float);
+    }
+
+    .toast.show {
+      opacity: 0.96;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    /* Animated Slide-Over Settings Drawer */
+    .drawer-mask {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 12, 18, 0.36);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 30;
+      display: flex;
+      justify-content: flex-end;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .drawer-mask.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      width: min(410px, 100%);
+      height: 100%;
+      background: var(--bg-1);
+      border-left: 1px solid var(--border-1);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -14px 0 38px rgba(0, 0, 0, 0.26);
+      transform: translateX(100%);
+      transition: transform 0.32s var(--ease-spring);
+    }
+
+    .drawer-mask.open .drawer { transform: translateX(0); }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--border-1);
+      background: var(--bg-2);
+    }
+
+    .drawer-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      font-size: 13.5px;
+      letter-spacing: -0.01em;
+    }
+
+    .drawer-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 8px 14px;
+      background: var(--bg-2);
+      border-bottom: 1px solid var(--border-1);
+    }
+
+    .drawer-nav-btn {
+      height: 31px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.18s var(--ease-spring);
+    }
+
+    .drawer-nav-btn:hover { color: var(--text-1); background: var(--bg-3); }
+
+    .drawer-nav-btn.active {
+      background: var(--bg-1);
+      color: var(--accent);
+      border-color: var(--border-1);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .drawer-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: panelFadeIn 0.22s var(--ease-spring);
+    }
+
+    @keyframes panelFadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .settings-card {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-1);
+      background: var(--bg-2);
+      transition: border-color 0.2s ease;
+    }
+
+    .settings-card:hover { border-color: var(--border-2); }
+
+    .card-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-2);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* 3-Card One-Click Parameter Presets */
+    .profile-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .profile-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 8px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-1);
+      background: var(--bg-1);
+      color: var(--text-1);
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: all 0.18s var(--ease-spring);
+    }
+
+    .profile-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px var(--accent-soft);
+    }
+
+    .profile-card:active { transform: scale(0.97); }
+
+    .profile-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .profile-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--text-1);
+    }
+
+    .profile-card.active .profile-title { color: var(--accent); }
+
+    .profile-meta {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-3);
+    }
+
+    /* Compact 2-Column Parameter Grid */
+    .param-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 12px;
+    }
+
+    .provider-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: var(--bg-3);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border-1);
+    }
+
+    .provider-tab {
+      padding: 6px 3px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 11.5px;
+      font-weight: 550;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.18s var(--ease-spring);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .provider-tab:hover:not(.active) { color: var(--text-1); }
+
+    .provider-tab.active {
+      background: var(--bg-1);
+      color: var(--accent);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+      font-weight: 650;
+    }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    .preset-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-1);
+      background: var(--bg-1);
+      color: var(--text-2);
+      font-size: 11px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s var(--ease-spring);
+    }
+
+    .preset-chip:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+    .preset-chip.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 11.5px;
+      font-weight: 550;
+      color: var(--text-1);
+    }
+
+    .field-hint {
+      font-size: 10.5px;
+      color: var(--text-3);
+      line-height: 1.4;
+    }
+
+    .doc-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      border: none;
+      background: none;
+      padding: 0;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 550;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .doc-link-btn:hover { text-decoration: underline; }
+    .doc-link-btn:hover .ico { transform: translate(1px, -1px); }
+
+    .input, .select {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-2);
+      background: var(--bg-1);
+      color: var(--text-1);
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .input.mono { font-family: var(--font-mono); font-size: 11.5px; }
+
+    .input:focus, .select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .input-with-btn { display: flex; gap: 6px; align-items: center; }
+    .input-with-btn .input { flex: 1; min-width: 0; }
+
+    .fetch-btn {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.16s var(--ease-spring);
+    }
+
+    .fetch-btn:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+    .fetch-btn:hover:not(:disabled) .ico { transform: rotate(180deg); }
+    .fetch-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .model-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+
+    .model-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-1);
+      background: var(--bg-1);
+      color: var(--text-1);
+      font-size: 11px;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      transition: all 0.16s var(--ease-spring);
+    }
+
+    .model-chip:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+    .model-chip.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 650;
+    }
+
+    .model-chip-tag {
+      font-family: var(--font-ui);
+      font-size: 9.5px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--bg-3);
+      color: var(--text-2);
+      font-weight: 500;
+    }
+
+    .model-chip.selected .model-chip-tag {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .live-models-panel {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-2);
+      background: var(--bg-1);
+      margin-top: 2px;
+    }
+
+    .live-models-panel.open {
+      display: flex;
+      animation: slideDownFade 0.2s var(--ease-spring);
+    }
+
+    .live-models-header { font-size: 11px; color: var(--text-2); }
+    .live-models-header.ok { color: var(--ok); font-weight: 550; }
+    .live-models-header.err { color: var(--err); }
+
+    .live-models-list {
+      max-height: 160px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .live-model-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: var(--bg-2);
+      color: var(--text-1);
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: all 0.14s var(--ease-spring);
+    }
+
+    .live-model-row:hover { border-color: var(--border-2); transform: translateX(2px); }
+
+    .live-model-row.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .live-model-id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 550;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .live-model-row.selected .live-model-id { color: var(--accent); }
+
+    .live-model-desc {
+      font-size: 10px;
+      color: var(--text-3);
+      flex-shrink: 0;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .key-status { font-size: 11px; font-weight: 550; }
+
+    /* Custom Styled Gradient-Track Range Sliders */
+    .modern-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+      background: linear-gradient(
+        90deg,
+        var(--accent) 0%,
+        var(--accent-2) var(--pct, 50%),
+        var(--border-2) var(--pct, 50%),
+        var(--border-2) 100%
+      );
+      transition: filter 0.15s ease;
+    }
+
+    .modern-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2.5px solid var(--accent);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      transition: transform 0.18s var(--ease-spring), box-shadow 0.18s ease;
+    }
+
+    .modern-range:hover::-webkit-slider-thumb {
+      transform: scale(1.18);
+      box-shadow: 0 0 0 4px var(--accent-soft), 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .modern-range:active::-webkit-slider-thumb { transform: scale(1.24); }
+
+    .range-val {
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: var(--bg-1);
+      border: 1px solid var(--border-1);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 650;
+      color: var(--accent);
+    }
+
+    /* Modern Toggle Switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      padding: 2px 0;
+    }
+
+    .switch-meta { display: flex; flex-direction: column; gap: 1px; }
+    .switch-title { font-size: 12px; font-weight: 550; color: var(--text-1); }
+    .switch-sub { font-size: 10.5px; color: var(--text-3); }
+
+    .switch {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--border-2);
+      transition: background 0.2s ease;
+    }
+
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.24s var(--ease-spring);
+    }
+
+    .switch input:checked + .switch-track {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+
+    .switch input:checked + .switch-track::after { transform: translateX(16px); }
+
+    .test-box {
+      display: none;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      line-height: 1.48;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .test-box.ok {
+      display: block;
+      background: var(--ok-bg);
+      color: var(--ok);
+      animation: slideDownFade 0.2s var(--ease-spring);
+    }
+
+    .test-box.err {
+      display: block;
+      background: var(--err-bg);
+      color: var(--err);
+      animation: slideDownFade 0.2s var(--ease-spring);
+    }
+
+    .drawer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border-1);
+      background: var(--bg-2);
+    }
+
+    .section-hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Minimalist Glass Header -->
+    <header class="header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg class="ico" viewBox="0 0 24 24">
+            <path d="M4 12h11" />
+            <path d="M11 8l4 4-4 4" />
+            <path d="M19 6v12" />
+          </svg>
+        </span>
+        <div class="brand-meta">
+          <div class="brand-title">Tab Composer</div>
+          <div class="status-line">
+            <span id="statusDot" class="dot"></span>
+            <span id="statusText">正在连接宿主…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="toggleAutoBtn" class="icon-btn active" title="开启或暂停实时灰字预测">
+          <svg class="ico ico-sm" viewBox="0 0 24 24">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+          </svg>
+          <span id="toggleAutoLabel">补全开</span>
+        </button>
+
+        <button type="button" id="statsBtn" class="icon-btn square" title="查看本地补全统计">
+          <svg class="ico" viewBox="0 0 24 24">
+            <path class="bar-1" d="M6 19v-5" />
+            <path class="bar-2" d="M12 19V7" />
+            <path class="bar-3" d="M18 19v-9" />
+          </svg>
+        </button>
+
+        <button type="button" id="githubBtn" class="icon-btn square" title="前往 GitHub 开源仓库">
+          <svg class="ico ico-fill" viewBox="0 0 24 24">
+            <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.05 1.53 1.05.9 1.57 2.36 1.12 2.94.86.09-.67.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.31.1-2.72 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.46.1 2.72.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2z" />
+          </svg>
+        </button>
+
+        <button type="button" id="settingsBtn" class="icon-btn square" title="模型与参数设置">
+          <svg class="ico" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Floating Local Usage Statistics Popover -->
+    <div id="statsPopover" class="stats-popover" role="region" aria-label="补全统计">
+      <div class="stats-head">
+        <span class="stats-title">
+          <svg class="ico" viewBox="0 0 24 24">
+            <path d="M6 19v-5" /><path d="M12 19V7" /><path d="M18 19v-9" />
+          </svg>
+          本地使用统计
+        </span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" id="resetStatsBtn" class="doc-link-btn" style="color:var(--text-3);" title="清空统计数据">
+            <svg class="ico ico-sm" viewBox="0 0 24 24">
+              <path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" />
+            </svg>
+            清空
+          </button>
+          <button type="button" id="closeStatsBtn" class="icon-btn square" style="width:24px;height:24px;">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <span class="stat-label">累计节省输入</span>
+          <span id="statChars" class="stat-value accent">0 字</span>
+          <span id="statAcceptsSub" class="stat-sub">采纳 0 次</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">补全采纳率</span>
+          <span id="statRate" class="stat-value">0%</span>
+          <div class="rate-bar-bg"><div id="statRateBar" class="rate-bar-fill"></div></div>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">平均推理延迟</span>
+          <span id="statLatency" class="stat-value">-- ms</span>
+          <span id="statCacheSub" class="stat-sub">缓存命中 0%</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">触发预测 / 发送</span>
+          <span id="statPreds" class="stat-value">0</span>
+          <span id="statSentSub" class="stat-sub">已发送 0 条</span>
+        </div>
+      </div>
+
+      <div class="stats-foot">
+        <div id="statProviders" class="provider-badges">
+          <span class="mini-pill">仅本地存储</span>
+        </div>
+        <span>隐私离线统计</span>
+      </div>
+    </div>
+
+    <!-- First-run Banner -->
+    <div id="setupBanner" class="setup-banner">
+      <span>当前未填云端 API Key（本地启发式演示中），配置 GPT / Gemini / 兼容 API 或 Ollama 启用 AI 补全。</span>
+      <button type="button" id="setupBannerBtn" class="setup-banner-btn">配置模型</button>
+    </div>
+
+    <!-- Subbar: Context + Quick Mode & Parameter Pill -->
+    <div class="subbar">
+      <div class="context-row">
+        <span class="context-label">
+          <svg class="ico ico-sm" viewBox="0 0 24 24">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          上下文
+        </span>
+        <select id="convSelect" class="context-select" title="选择用于推测后续输入的对话上下文">
+          <option value="">自动跟随当前最新对话</option>
+        </select>
+        <button type="button" id="ctxPreviewBtn" class="context-pill" title="展开/收起最近上下文预览">0 条消息</button>
+        <button type="button" id="refreshCtxBtn" class="icon-btn square" style="height:27px;width:27px;" title="刷新当前对话上下文">
+          <svg class="ico ico-sm" viewBox="0 0 24 24">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="ctxAccordion" class="context-accordion">
+        <div class="context-accordion-inner">
+          <div id="ctxPreview" class="context-preview"></div>
+        </div>
+      </div>
+
+      <div class="quick-bar">
+        <div class="seg-control" role="tablist" aria-label="补全模式快速切换">
+          <div id="segIndicator" class="seg-indicator"></div>
+          <button type="button" class="seg-btn active" data-style="balanced">自然续写</button>
+          <button type="button" class="seg-btn" data-style="concise">极短词组</button>
+          <button type="button" class="seg-btn" data-style="prompt_enhance">Prompt扩写</button>
+        </div>
+        <button type="button" id="quickParamPill" class="param-pill" title="点击直接调节 Temperature / Top-P / Max Tokens / 思考深度">
+          <svg class="ico ico-sm" viewBox="0 0 24 24">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+            <circle cx="9" cy="6" r="2" fill="var(--bg-1)" />
+            <circle cx="15" cy="12" r="2" fill="var(--bg-1)" />
+            <circle cx="11" cy="18" r="2" fill="var(--bg-1)" />
+          </svg>
+          <span id="paramSummaryText">T=0.25 · 96t · 260ms</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Elevated Editor Card -->
+    <main class="editor-wrap">
+      <div id="editorCard" class="editor-card">
+        <div class="shimmer-bar" aria-hidden="true"></div>
+
+        <div class="editor-stage">
+          <div id="ghostBackdrop" class="ghost-backdrop" aria-hidden="true"><span id="mirrorBefore" class="mirror-before"></span><span id="acceptFlashSpan"></span><span id="ghostInline" class="ghost-inline"></span><span id="ghostBadge" class="ghost-tab-tag" style="display:none;">Tab</span></div>
+          <textarea
+            id="composerInput"
+            class="composer-textarea"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="在这里输入你想向 Antigravity 提问或交代的任务…&#10;停顿片刻自动以流式灰字补完你的句子：Tab 全部键入，Ctrl+→ 逐词接受，@ 引用文件，Enter 直接发送。"
+          ></textarea>
+        </div>
+
+        <!-- @ File Mention Popover -->
+        <div id="mentionPopover" class="mention-popover"></div>
+
+        <!-- Mid-text Docked Suggestion Bar -->
+        <div id="midSuggestionBar" class="mid-suggestion-bar">
+          <div class="mid-suggestion-text">预测续写：<strong id="midSuggestionText"></strong></div>
+          <div class="mid-actions">
+            <button type="button" id="midAcceptAllBtn" class="mini-btn primary">Tab 插入</button>
+            <button type="button" id="midAcceptWordBtn" class="mini-btn">Ctrl+→ 逐词</button>
+            <button type="button" id="midDismissBtn" class="mini-btn">Esc</button>
+          </div>
+        </div>
+
+        <!-- Card Footer -->
+        <footer class="card-footer">
+          <div class="hints">
+            <span class="hint-chip"><kbd id="kbdTab">Tab</kbd> 补全</span>
+            <span class="hint-chip"><kbd id="kbdWord">Ctrl+→</kbd> 逐词</span>
+            <span class="hint-chip"><kbd id="kbdFresh">Alt+Space</kbd> 刷新</span>
+            <span class="hint-chip"><kbd>@</kbd> 文件</span>
+          </div>
+          <div class="footer-right">
+            <button type="button" id="footerStatChip" class="live-stat-chip" title="查看本地使用统计">
+              <svg class="ico ico-sm" viewBox="0 0 24 24">
+                <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
+              </svg>
+              <span id="footerStatText">0 字</span>
+            </button>
+            <button type="button" id="clearBtn" class="btn-ghost" style="display:none;">清空</button>
+            <button type="button" id="sendBtn" class="btn-send" disabled>
+              <span id="sendBtnLabel">发送</span>
+              <svg class="ico ico-sm" viewBox="0 0 24 24">
+                <path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4 20-7z" />
+              </svg>
+            </button>
+          </div>
+        </footer>
+      </div>
+    </main>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Animated Slide-Over Settings Drawer -->
+    <div id="drawerMask" class="drawer-mask">
+      <div class="drawer" role="dialog" aria-label="Tab Composer 设置">
+        <div class="drawer-header">
+          <span class="drawer-title">
+            <svg class="ico" viewBox="0 0 24 24">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+              <circle cx="9" cy="6" r="2" fill="var(--bg-2)" />
+              <circle cx="15" cy="12" r="2" fill="var(--bg-2)" />
+              <circle cx="11" cy="18" r="2" fill="var(--bg-2)" />
+            </svg>
+            Tab Composer 设置中心
+          </span>
+          <button type="button" id="closeDrawerBtn" class="icon-btn square">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <div class="drawer-nav">
+          <button type="button" class="drawer-nav-btn active" data-drawer-tab="models">
+            <svg class="ico ico-sm" viewBox="0 0 24 24">
+              <rect x="4" y="4" width="16" height="16" rx="3" />
+              <path d="M9 9h6v6H9z" />
+            </svg>
+            模型与接口
+          </button>
+          <button type="button" class="drawer-nav-btn" data-drawer-tab="params">
+            <svg class="ico ico-sm" viewBox="0 0 24 24">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+              <circle cx="9" cy="6" r="2" fill="var(--bg-1)" />
+              <circle cx="15" cy="12" r="2" fill="var(--bg-1)" />
+              <circle cx="11" cy="18" r="2" fill="var(--bg-1)" />
+            </svg>
+            推理与参数
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <!-- TAB 1: Models & Provider -->
+          <div id="drawerTab-models" class="drawer-panel">
+            <div class="settings-card">
+              <div class="card-heading"><span>预测服务商</span></div>
+              <div class="provider-tabs">
+                <button type="button" class="provider-tab active" data-provider="openai">OpenAI (GPT)</button>
+                <button type="button" class="provider-tab" data-provider="gemini">Gemini</button>
+                <button type="button" class="provider-tab" data-provider="openai_compat">兼容 API</button>
+                <button type="button" class="provider-tab" data-provider="ollama">Ollama</button>
+              </div>
+
+              <div id="sec-openai" class="provider-sec" style="display:flex;flex-direction:column;gap:10px;">
+                <div class="field">
+                  <div class="field-row">
+                    <label for="openaiDirectKey">OpenAI API Key</label>
+                    <span id="openaiDirectKeyStatus" class="key-status"></span>
+                  </div>
+                  <input id="openaiDirectKey" class="input" type="password" placeholder="sk-...（已保存则留空不变）" />
+                  <div class="field-hint">原生适配 GPT-5.4 / GPT-5 / GPT-4.1 / GPT-4o 全系列。</div>
+                </div>
+                <div class="field">
+                  <label for="openaiDirectBaseUrl">API Base URL</label>
+                  <input id="openaiDirectBaseUrl" class="input mono" placeholder="https://api.openai.com/v1" />
+                </div>
+              </div>
+
+              <div id="sec-gemini" class="provider-sec section-hidden" style="display:flex;flex-direction:column;gap:10px;">
+                <div class="field">
+                  <div class="field-row">
+                    <label for="geminiKey">Gemini API Key</label>
+                    <span id="geminiKeyStatus" class="key-status"></span>
+                  </div>
+                  <input id="geminiKey" class="input" type="password" placeholder="AIza...（已保存则留空不变）" />
+                  <div class="field-hint">支持 Google AI Studio 免费层，默认关闭 thinking 降延迟。</div>
+                </div>
+                <div class="field">
+                  <label for="geminiBaseUrl">API Base URL</label>
+                  <input id="geminiBaseUrl" class="input mono" placeholder="https://generativelanguage.googleapis.com/v1beta" />
+                </div>
+              </div>
+
+              <div id="sec-openai_compat" class="provider-sec section-hidden" style="display:flex;flex-direction:column;gap:10px;">
+                <div class="field">
+                  <label>快捷服务商预设</label>
+                  <div class="preset-row" id="presetRow">
+                    <button type="button" class="preset-chip" data-preset="deepseek">DeepSeek</button>
+                    <button type="button" class="preset-chip" data-preset="siliconflow">硅基流动</button>
+                    <button type="button" class="preset-chip" data-preset="aliyun">阿里云百炼</button>
+                    <button type="button" class="preset-chip" data-preset="openrouter">OpenRouter</button>
+                    <button type="button" class="preset-chip" data-preset="groq">Groq</button>
+                    <button type="button" class="preset-chip" data-preset="custom">自定义/中转</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <div class="field-row">
+                    <label for="compatKey">API Key</label>
+                    <span id="compatKeyStatus" class="key-status"></span>
+                  </div>
+                  <input id="compatKey" class="input" type="password" placeholder="sk-...（已保存则留空不变）" />
+                </div>
+                <div class="field">
+                  <label for="compatBaseUrl">Base URL</label>
+                  <input id="compatBaseUrl" class="input mono" placeholder="https://api.deepseek.com/v1" />
+                </div>
+              </div>
+
+              <div id="sec-ollama" class="provider-sec section-hidden" style="display:flex;flex-direction:column;gap:10px;">
+                <div class="field">
+                  <label for="ollamaBaseUrl">Ollama 服务地址</label>
+                  <input id="ollamaBaseUrl" class="input mono" placeholder="http://127.0.0.1:11434" />
+                  <div class="field-hint">点下方「读取本机模型」直接列出本机已安装的 Ollama 模型。</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-card">
+              <div class="card-heading">
+                <span>模型标准 ID</span>
+                <button type="button" id="openModelDocsBtn" class="doc-link-btn">
+                  官方文档
+                  <svg class="ico ico-sm" viewBox="0 0 24 24">
+                    <path d="M7 17L17 7M9 7h8v8" />
+                  </svg>
+                </button>
+              </div>
+              <div class="input-with-btn">
+                <input id="activeModelInput" class="input mono" placeholder="点击预设或右侧实时获取官方列表" />
+                <button type="button" id="fetchModelsBtn" class="fetch-btn">
+                  <svg class="ico ico-sm" viewBox="0 0 24 24">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" />
+                  </svg>
+                  <span id="fetchModelsLabel">获取列表</span>
+                </button>
+              </div>
+              <div class="field-hint">常用标准模型一键选用：</div>
+              <div id="presetModelChips" class="model-chips"></div>
+
+              <div id="liveModelsPanel" class="live-models-panel">
+                <div class="field-row">
+                  <span id="liveModelsStatus" class="live-models-header">正在获取…</span>
+                  <button type="button" id="closeLiveModelsBtn" class="doc-link-btn" style="color:var(--text-3);">收起</button>
+                </div>
+                <input id="liveModelsFilter" class="input mono" style="height:28px;font-size:11.5px;" placeholder="筛选模型名，如 5.4 / mini / nano / flash / qwen…" />
+                <div id="liveModelsList" class="live-models-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: Modern Compact Parameter Studio -->
+          <div id="drawerTab-params" class="drawer-panel section-hidden">
+            <div class="settings-card">
+              <div class="card-heading">
+                <span>一键场景配置</span>
+                <button type="button" id="resetParamsBtn" class="doc-link-btn">
+                  <svg class="ico ico-sm" viewBox="0 0 24 24">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" />
+                  </svg>
+                  恢复默认
+                </button>
+              </div>
+              <div class="profile-grid">
+                <button type="button" class="profile-card" data-profile="fast">
+                  <span class="profile-title">
+                    <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" /></svg>
+                    极速轻量
+                  </span>
+                  <span class="profile-meta">T 0.15 · 64t · 180ms</span>
+                </button>
+                <button type="button" class="profile-card active" data-profile="balanced">
+                  <span class="profile-title">
+                    <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" /></svg>
+                    日常均衡
+                  </span>
+                  <span class="profile-meta">T 0.25 · 96t · 260ms</span>
+                </button>
+                <button type="button" class="profile-card" data-profile="deep">
+                  <span class="profile-title">
+                    <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" /></svg>
+                    深度指令
+                  </span>
+                  <span class="profile-meta">T 0.35 · 160t · low</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="settings-card">
+              <div class="card-heading"><span>模型生成参数</span></div>
+              <div class="param-grid-2">
+                <div class="field">
+                  <div class="field-row">
+                    <label for="tempRange">Temperature</label>
+                    <span id="tempVal" class="range-val">0.25</span>
+                  </div>
+                  <input id="tempRange" class="modern-range" type="range" min="0" max="1.2" step="0.05" value="0.25" />
+                </div>
+                <div class="field">
+                  <div class="field-row">
+                    <label for="topPRange">Top-P</label>
+                    <span id="topPVal" class="range-val">1.00</span>
+                  </div>
+                  <input id="topPRange" class="modern-range" type="range" min="0.1" max="1.0" step="0.05" value="1.0" />
+                </div>
+                <div class="field">
+                  <div class="field-row">
+                    <label for="maxTokensRange">Max Tokens</label>
+                    <span id="maxTokensVal" class="range-val">96</span>
+                  </div>
+                  <input id="maxTokensRange" class="modern-range" type="range" min="24" max="240" step="8" value="96" />
+                </div>
+                <div class="field">
+                  <div class="field-row">
+                    <label for="timeoutRange">请求超时</label>
+                    <span id="timeoutVal" class="range-val">8.5s</span>
+                  </div>
+                  <input id="timeoutRange" class="modern-range" type="range" min="3" max="20" step="0.5" value="8.5" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="effortSelect">Reasoning Effort（思考深度）</label>
+                <select id="effortSelect" class="select">
+                  <option value="auto">自动极速（GPT-5.4 / Gemini 默认关闭思考）</option>
+                  <option value="none">关闭思考 none（延迟最低）</option>
+                  <option value="minimal">极简 minimal（兼容 GPT-5.0）</option>
+                  <option value="low">轻度思考 low（语义更深）</option>
+                  <option value="medium">中等思考 medium（复杂长指令）</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="settings-card">
+              <div class="card-heading"><span>触发、风格与上下文</span></div>
+              <div class="field">
+                <label for="styleSelect">补全模式</label>
+                <select id="styleSelect" class="select">
+                  <option value="balanced">自然续写（推荐・顺着最后一字自然接完）</option>
+                  <option value="concise">极短词组（最快・仅补 3~12 字短语）</option>
+                  <option value="prompt_enhance">专业提示词补全（带约束的完整 AI Prompt）</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="customPromptHint">自定义补全偏好（可选）</label>
+                <input id="customPromptHint" class="input" placeholder="如：口语简短、少用感叹号 / 偏向工程化指令…" />
+              </div>
+
+              <div class="param-grid-2">
+                <div class="field">
+                  <div class="field-row">
+                    <label for="debounceRange">停顿触发延迟</label>
+                    <span id="debounceVal" class="range-val">260ms</span>
+                  </div>
+                  <input id="debounceRange" class="modern-range" type="range" min="100" max="1000" step="20" value="260" />
+                </div>
+                <div class="field">
+                  <div class="field-row">
+                    <label for="minCharsRange">最少触发字数</label>
+                    <span id="minCharsVal" class="range-val">2 字</span>
+                  </div>
+                  <input id="minCharsRange" class="modern-range" type="range" min="1" max="8" step="1" value="2" />
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-row">
+                  <label for="turnsRange">读取对话上下文轮数（0 = 关闭）</label>
+                  <span id="turnsVal" class="range-val">6 轮</span>
+                </div>
+                <input id="turnsRange" class="modern-range" type="range" min="0" max="16" step="1" value="6" />
+              </div>
+            </div>
+
+            <div class="settings-card">
+              <div class="card-heading"><span>交互、动效与网络</span></div>
+              <div class="field">
+                <label for="sendKeySelect">发送快捷键</label>
+                <select id="sendKeySelect" class="select">
+                  <option value="enter">Enter 发送（Shift+Enter 换行）</option>
+                  <option value="ctrl_enter">Ctrl+Enter 发送（Enter 换行）</option>
+                </select>
+              </div>
+
+              <label class="switch-row">
+                <span class="switch-meta">
+                  <span class="switch-title">参考当前工作区文件名</span>
+                  <span class="switch-sub">补全代码路径或文件名时自动参考项目目录</span>
+                </span>
+                <span class="switch">
+                  <input id="includeFilesCheck" type="checkbox" checked />
+                  <span class="switch-track"></span>
+                </span>
+              </label>
+
+              <label class="switch-row">
+                <span class="switch-meta">
+                  <span class="switch-title">Tab 接受后自动续测下一段</span>
+                  <span class="switch-sub">接受补全后短暂预测下一句，关闭则仅继续打字时触发</span>
+                </span>
+                <span class="switch">
+                  <input id="autoAfterAcceptCheck" type="checkbox" checked />
+                  <span class="switch-track"></span>
+                </span>
+              </label>
+
+              <label class="switch-row">
+                <span class="switch-meta">
+                  <span class="switch-title">启用补全与界面微动效</span>
+                  <span class="switch-sub">打字机流式显现、微光扫过、Tab 极光锁定高光</span>
+                </span>
+                <span class="switch">
+                  <input id="enableAnimCheck" type="checkbox" checked />
+                  <span class="switch-track"></span>
+                </span>
+              </label>
+
+              <div class="field">
+                <label for="proxyInput">可选 HTTP 代理（仅云端 API 生效）</label>
+                <input id="proxyInput" class="input mono" placeholder="留空跟随系统代理，如 http://127.0.0.1:7890" />
+              </div>
+            </div>
+          </div>
+
+          <div id="testResultBox" class="test-box"></div>
+        </div>
+
+        <div class="drawer-footer">
+          <button type="button" id="testConnBtn" class="btn-ghost">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><path d="M22 4L12 14.01l-3-3" /></svg>
+            <span id="testConnLabel">测试连接</span>
+          </button>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="cancelDrawerBtn" class="btn-ghost">取消</button>
+            <button type="button" id="saveSettingsBtn" class="btn-send">保存设置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inlined Official @modelcontextprotocol/ext-apps@2.0.4 SDK -->
+  <script type="module">
+/*__INLINE_MCP_EXT_APPS_SDK__*/
+  </script>
+
+  <!-- Tab Composer Application Logic -->
+  <script type="module">
+    const {
+      App,
+      applyDocumentTheme,
+      applyHostStyleVariables,
+      applyHostFonts,
+    } = window.__MCP_EXT_APPS__;
+
+    const FALLBACK_CATALOG = {
+      openai: {
+        label: 'OpenAI (GPT)',
+        docsUrl: 'https://platform.openai.com/docs/models',
+        defaultBaseUrl: 'https://api.openai.com/v1',
+        defaultModel: 'gpt-5.4-mini',
+        models: [
+          { id: 'gpt-5.4-mini', tag: '极速强推', desc: '关闭推理延迟极低，中英文续写最自然' },
+          { id: 'gpt-5.4-nano', tag: '超低成本', desc: '轻量极速' },
+          { id: 'gpt-5-nano', tag: '轻量兼容', desc: 'GPT-5 轻量版' },
+          { id: 'gpt-5-mini', tag: '均衡', desc: 'GPT-5 均衡版' },
+          { id: 'gpt-4.1-mini', tag: '经典稳定', desc: '非推理模型' },
+          { id: 'gpt-4o-mini', tag: '经典兼容', desc: '广泛兼容' },
+        ],
+      },
+      gemini: {
+        label: 'Google Gemini API',
+        docsUrl: 'https://ai.google.dev/gemini-api/docs/models',
+        defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+        defaultModel: 'gemini-2.5-flash-lite',
+        models: [
+          { id: 'gemini-2.5-flash-lite', tag: '极速推荐', desc: '免费层可用，极低延迟' },
+          { id: 'gemini-2.5-flash', tag: '均衡推荐', desc: '语义更强' },
+          { id: 'gemini-2.0-flash-lite', tag: '轻量兼容', desc: '稳定轻量' },
+        ],
+      },
+      openai_compat: {
+        label: 'OpenAI 兼容 API',
+        docsUrl: 'https://platform.openai.com/docs/models',
+        presets: {
+          deepseek: {
+            baseUrl: 'https://api.deepseek.com/v1',
+            docsUrl: 'https://api-docs.deepseek.com/quick_start/pricing',
+            models: [{ id: 'deepseek-chat', tag: '推荐', desc: 'DeepSeek-V3' }],
+          },
+          siliconflow: {
+            baseUrl: 'https://api.siliconflow.cn/v1',
+            docsUrl: 'https://cloud.siliconflow.cn/models',
+            models: [
+              { id: 'Qwen/Qwen2.5-7B-Instruct', tag: '极速推荐', desc: '快且稳定' },
+              { id: 'Qwen/Qwen3-8B', tag: '新款轻量', desc: 'Qwen3 8B' },
+            ],
+          },
+          aliyun: {
+            baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+            docsUrl: 'https://help.aliyun.com/zh/model-studio/models',
+            models: [
+              { id: 'qwen-turbo-latest', tag: '极速推荐', desc: '通义千问低延迟' },
+              { id: 'qwen-flash', tag: '超快', desc: '高频补全' },
+            ],
+          },
+          openrouter: {
+            baseUrl: 'https://openrouter.ai/api/v1',
+            docsUrl: 'https://openrouter.ai/models',
+            models: [
+              { id: 'openai/gpt-5.4-mini', tag: 'GPT 极速', desc: 'GPT-5.4 Mini' },
+              { id: 'google/gemini-2.5-flash-lite', tag: 'Gemini', desc: 'Flash-Lite' },
+            ],
+          },
+          groq: {
+            baseUrl: 'https://api.groq.com/openai/v1',
+            docsUrl: 'https://console.groq.com/docs/models',
+            models: [{ id: 'llama-3.1-8b-instant', tag: '超快', desc: '毫秒级推理' }],
+          },
+          custom: {
+            baseUrl: '',
+            docsUrl: 'https://platform.openai.com/docs/models',
+            models: [
+              { id: 'gpt-5.4-mini', tag: 'GPT', desc: '标准模型名' },
+              { id: 'gpt-4o-mini', tag: 'GPT', desc: '通用模型名' },
+            ],
+          },
+        },
+      },
+      ollama: {
+        label: '本地 Ollama',
+        docsUrl: 'https://ollama.com/library',
+        defaultBaseUrl: 'http://127.0.0.1:11434',
+        defaultModel: 'qwen2.5:1.5b',
+        models: [
+          { id: 'qwen2.5:1.5b', tag: '极速推荐', desc: '轻量实时' },
+          { id: 'qwen2.5-coder:1.5b', tag: '代码向', desc: '开发词准' },
+          { id: 'qwen3:1.7b', tag: '新款', desc: 'Qwen3 1.7B' },
+        ],
+      },
+    };
+
+    const PARAM_PROFILES = {
+      fast: { temperature: 0.15, topP: 0.95, maxTokens: 64, reasoningEffort: 'none', debounceMs: 180, minChars: 2, style: 'concise' },
+      balanced: { temperature: 0.25, topP: 1.0, maxTokens: 96, reasoningEffort: 'auto', debounceMs: 260, minChars: 2, style: 'balanced' },
+      deep: { temperature: 0.35, topP: 1.0, maxTokens: 160, reasoningEffort: 'low', debounceMs: 320, minChars: 3, style: 'prompt_enhance' },
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      statusDot: $('statusDot'),
+      statusText: $('statusText'),
+      toggleAutoBtn: $('toggleAutoBtn'),
+      toggleAutoLabel: $('toggleAutoLabel'),
+      statsBtn: $('statsBtn'),
+      githubBtn: $('githubBtn'),
+      settingsBtn: $('settingsBtn'),
+      statsPopover: $('statsPopover'),
+      closeStatsBtn: $('closeStatsBtn'),
+      resetStatsBtn: $('resetStatsBtn'),
+      statChars: $('statChars'),
+      statAcceptsSub: $('statAcceptsSub'),
+      statRate: $('statRate'),
+      statRateBar: $('statRateBar'),
+      statLatency: $('statLatency'),
+      statCacheSub: $('statCacheSub'),
+      statPreds: $('statPreds'),
+      statSentSub: $('statSentSub'),
+      statProviders: $('statProviders'),
+      setupBanner: $('setupBanner'),
+      setupBannerBtn: $('setupBannerBtn'),
+      convSelect: $('convSelect'),
+      ctxPreviewBtn: $('ctxPreviewBtn'),
+      refreshCtxBtn: $('refreshCtxBtn'),
+      ctxAccordion: $('ctxAccordion'),
+      ctxPreview: $('ctxPreview'),
+      segIndicator: $('segIndicator'),
+      quickParamPill: $('quickParamPill'),
+      paramSummaryText: $('paramSummaryText'),
+      editorCard: $('editorCard'),
+      ghostBackdrop: $('ghostBackdrop'),
+      mirrorBefore: $('mirrorBefore'),
+      acceptFlashSpan: $('acceptFlashSpan'),
+      ghostInline: $('ghostInline'),
+      ghostBadge: $('ghostBadge'),
+      input: $('composerInput'),
+      mentionPopover: $('mentionPopover'),
+      midBar: $('midSuggestionBar'),
+      midText: $('midSuggestionText'),
+      midAcceptAllBtn: $('midAcceptAllBtn'),
+      midAcceptWordBtn: $('midAcceptWordBtn'),
+      midDismissBtn: $('midDismissBtn'),
+      kbdTab: $('kbdTab'),
+      kbdWord: $('kbdWord'),
+      kbdFresh: $('kbdFresh'),
+      footerStatChip: $('footerStatChip'),
+      footerStatText: $('footerStatText'),
+      clearBtn: $('clearBtn'),
+      sendBtn: $('sendBtn'),
+      sendBtnLabel: $('sendBtnLabel'),
+      toast: $('toast'),
+      drawerMask: $('drawerMask'),
+      closeDrawerBtn: $('closeDrawerBtn'),
+      cancelDrawerBtn: $('cancelDrawerBtn'),
+      saveSettingsBtn: $('saveSettingsBtn'),
+      testConnBtn: $('testConnBtn'),
+      testConnLabel: $('testConnLabel'),
+      testResultBox: $('testResultBox'),
+      resetParamsBtn: $('resetParamsBtn'),
+      openaiDirectKey: $('openaiDirectKey'),
+      openaiDirectKeyStatus: $('openaiDirectKeyStatus'),
+      openaiDirectBaseUrl: $('openaiDirectBaseUrl'),
+      geminiKey: $('geminiKey'),
+      geminiKeyStatus: $('geminiKeyStatus'),
+      geminiBaseUrl: $('geminiBaseUrl'),
+      compatKey: $('compatKey'),
+      compatKeyStatus: $('compatKeyStatus'),
+      compatBaseUrl: $('compatBaseUrl'),
+      ollamaBaseUrl: $('ollamaBaseUrl'),
+      activeModelInput: $('activeModelInput'),
+      openModelDocsBtn: $('openModelDocsBtn'),
+      fetchModelsBtn: $('fetchModelsBtn'),
+      fetchModelsLabel: $('fetchModelsLabel'),
+      presetModelChips: $('presetModelChips'),
+      liveModelsPanel: $('liveModelsPanel'),
+      liveModelsStatus: $('liveModelsStatus'),
+      closeLiveModelsBtn: $('closeLiveModelsBtn'),
+      liveModelsFilter: $('liveModelsFilter'),
+      liveModelsList: $('liveModelsList'),
+      tempRange: $('tempRange'),
+      tempVal: $('tempVal'),
+      topPRange: $('topPRange'),
+      topPVal: $('topPVal'),
+      maxTokensRange: $('maxTokensRange'),
+      maxTokensVal: $('maxTokensVal'),
+      effortSelect: $('effortSelect'),
+      timeoutRange: $('timeoutRange'),
+      timeoutVal: $('timeoutVal'),
+      styleSelect: $('styleSelect'),
+      customPromptHint: $('customPromptHint'),
+      debounceRange: $('debounceRange'),
+      debounceVal: $('debounceVal'),
+      minCharsRange: $('minCharsRange'),
+      minCharsVal: $('minCharsVal'),
+      turnsRange: $('turnsRange'),
+      turnsVal: $('turnsVal'),
+      sendKeySelect: $('sendKeySelect'),
+      includeFilesCheck: $('includeFilesCheck'),
+      autoAfterAcceptCheck: $('autoAfterAcceptCheck'),
+      enableAnimCheck: $('enableAnimCheck'),
+      proxyInput: $('proxyInput'),
+    };
+
+    const STYLE_ORDER = ['balanced', 'concise', 'prompt_enhance'];
+
+    const state = {
+      connected: false,
+      canSendMessage: false,
+      canOpenLinks: false,
+      config: null,
+      stats: null,
+      repoUrl: 'https://github.com',
+      modelCatalog: FALLBACK_CATALOG,
+      selectedConvId: '',
+      conversations: [],
+      recentPreview: [],
+      ghostText: '',
+      ghostVisibleLen: 0,
+      ghostRafId: 0,
+      ghostJustEntered: false,
+      ghostForPrefix: '',
+      acceptFlash: null,
+      isComposing: false,
+      debounceTimer: null,
+      requestSeq: 0,
+      inFlightPredicts: 0,
+      lastLatencyMs: null,
+      lastMode: '',
+      lastError: '',
+      sentHistory: [],
+      historyCursor: -1,
+      drawerTab: 'models',
+      drawerProvider: 'openai',
+      drawerCompatPreset: 'deepseek',
+      draftModels: {
+        openai: 'gpt-5.4-mini',
+        gemini: 'gemini-2.5-flash-lite',
+        openai_compat: 'deepseek-chat',
+        ollama: 'qwen2.5:1.5b',
+      },
+      liveModelsCache: {},
+      mentionActive: false,
+      mentionStart: -1,
+      mentionFiles: [],
+      mentionIdx: 0,
+      mentionTimer: null,
+    };
+
+    function animEnabled() {
+      return state.config ? state.config.enableAnimations !== false : true;
+    }
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => els.toast.classList.remove('show'), 2200);
+    }
+
+    function pulseKeycap(el) {
+      if (!el || !animEnabled()) return;
+      el.classList.remove('key-hit');
+      void el.offsetWidth;
+      el.classList.add('key-hit');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('key-hit'), 260);
+    }
+
+    function showFloatingDelta(chars) {
+      if (!animEnabled() || !chars) return;
+      const chip = els.footerStatChip;
+      chip.classList.remove('bump');
+      void chip.offsetWidth;
+      chip.classList.add('bump');
+      const badge = document.createElement('span');
+      badge.className = 'delta-float';
+      badge.textContent = `+${chars} 字`;
+      chip.appendChild(badge);
+      setTimeout(() => badge.remove(), 720);
+    }
+
+    async function openExternalUrl(url) {
+      if (!url) return;
+      if (state.canOpenLinks) {
+        try {
+          await app.openLink({ url });
+          return;
+        } catch {}
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('已复制链接：' + url);
+      } catch {
+        showToast(url);
+      }
+    }
+
+    function applyHostCtx(ctx) {
+      if (!ctx) return;
+      if (ctx.theme) {
+        try { applyDocumentTheme(ctx.theme); } catch {}
+        document.documentElement.setAttribute('data-theme', ctx.theme);
+      }
+      if (ctx.styles?.variables) {
+        try { applyHostStyleVariables(ctx.styles.variables); } catch {}
+      }
+      if (ctx.styles?.css?.fonts) {
+        try { applyHostFonts(ctx.styles.css.fonts); } catch {}
+      }
+    }
+
+    function setStatus(kind, text) {
+      els.statusDot.className = 'dot ' + (kind || '');
+      els.statusText.textContent = text;
+    }
+
+    function providerDisplayName(p) {
+      if (p === 'openai') return 'OpenAI';
+      if (p === 'gemini') return 'Gemini';
+      if (p === 'openai_compat') return '兼容API';
+      if (p === 'ollama') return 'Ollama';
+      return p;
+    }
+
+    function renderStats(stats) {
+      if (!stats) return;
+      state.stats = stats;
+      const chars = Number(stats.charsAccepted || 0);
+      const accepts = Number(stats.totalAccepts || 0);
+      const rate = Number(stats.acceptRate || 0);
+      const avgLat = Number(stats.avgLatencyMs || 0);
+      const cacheRate = Number(stats.cacheHitRate || 0);
+      const preds = Number(stats.predictions || 0);
+      const sent = Number(stats.messagesSent || 0);
+
+      els.statChars.textContent = `${chars.toLocaleString()} 字`;
+      els.statAcceptsSub.textContent = `采纳 ${accepts} 次`;
+      els.statRate.textContent = `${rate.toFixed(0)}%`;
+      els.statRateBar.style.width = `${Math.min(100, Math.max(0, rate))}%`;
+      els.statLatency.textContent = avgLat > 0 ? `${avgLat} ms` : '-- ms';
+      els.statCacheSub.textContent = `缓存命中 ${cacheRate.toFixed(0)}%`;
+      els.statPreds.textContent = preds.toLocaleString();
+      els.statSentSub.textContent = `已发送 ${sent} 条`;
+      els.footerStatText.textContent = chars > 0 ? `省 ${chars.toLocaleString()} 字` : `${accepts} 采纳`;
+
+      const byP = stats.byProvider || {};
+      const entries = Object.entries(byP).filter(([, v]) => v > 0);
+      els.statProviders.innerHTML = '';
+      if (!entries.length) {
+        const p = document.createElement('span');
+        p.className = 'mini-pill';
+        p.textContent = '暂无云端记录';
+        els.statProviders.appendChild(p);
+      } else {
+        for (const [k, v] of entries) {
+          const p = document.createElement('span');
+          p.className = 'mini-pill';
+          p.textContent = `${providerDisplayName(k)} ${v}`;
+          els.statProviders.appendChild(p);
+        }
+      }
+    }
+
+    function updateQuickStyleUI(style) {
+      const normalized = STYLE_ORDER.includes(style) ? style : 'balanced';
+      const idx = STYLE_ORDER.indexOf(normalized);
+      els.segIndicator.style.transform = `translateX(${idx * 100}%)`;
+      document.querySelectorAll('.seg-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.style === normalized);
+      });
+    }
+
+    function updateHeaderStatus() {
+      const cfg = state.config;
+      if (!cfg) {
+        setStatus('', '正在初始化…');
+        return;
+      }
+      document.body.classList.toggle('no-anim', cfg.enableAnimations === false);
+      updateQuickStyleUI(cfg.style || 'balanced');
+
+      const tStr = Number(cfg.temperature ?? 0.25).toFixed(2);
+      const eff = cfg.reasoningEffort && cfg.reasoningEffort !== 'auto' ? ` · ${cfg.reasoningEffort}` : '';
+      els.paramSummaryText.textContent = `T=${tStr} · ${cfg.maxTokens ?? 96}t · ${cfg.debounceMs ?? 260}ms${eff}`;
+
+      els.toggleAutoLabel.textContent = cfg.enabled ? '补全开' : '已暂停';
+      els.toggleAutoBtn.classList.toggle('active', !!cfg.enabled);
+      els.sendBtnLabel.textContent = !state.canSendMessage
+        ? '复制'
+        : (cfg.sendKey === 'ctrl_enter' ? '发送 Ctrl+↵' : '发送');
+
+      const p = cfg.provider || 'openai';
+      const pCfg = cfg.providers?.[p] || {};
+      const hasKey = !!pCfg.hasApiKey;
+      const showBanner = (p === 'openai' || p === 'gemini' || p === 'openai_compat') && !hasKey;
+      els.setupBanner.classList.toggle('visible', showBanner);
+      els.editorCard.classList.toggle('predicting', state.inFlightPredicts > 0 && cfg.enabled);
+
+      if (!cfg.enabled) {
+        setStatus('', '实时补全已暂停');
+        return;
+      }
+      if (state.inFlightPredicts > 0) {
+        setStatus('busy', `正在预测 (${pCfg.model || p})…`);
+        return;
+      }
+      if (state.lastError) {
+        setStatus('error', `请求失败：${state.lastError.slice(0, 48)}`);
+        return;
+      }
+      const lat = state.lastLatencyMs != null ? ` · ${state.lastLatencyMs}ms` : '';
+      if (showBanner) {
+        setStatus('fallback', `本地演示模式${lat} · 点击设置`);
+      } else {
+        setStatus('ready', `${providerDisplayName(p)} · ${pCfg.model || ''}${lat}`);
+      }
+    }
+
+    function renderContextInfo(data) {
+      if (!data) return;
+      if (data.config) state.config = data.config;
+      if (data.stats) renderStats(data.stats);
+      if (data.repoUrl) state.repoUrl = data.repoUrl;
+      if (data.modelCatalog) state.modelCatalog = data.modelCatalog;
+      if (Array.isArray(data.conversations)) {
+        state.conversations = data.conversations;
+        const prev = state.selectedConvId;
+        els.convSelect.innerHTML = '';
+        const autoOpt = document.createElement('option');
+        autoOpt.value = '';
+        const activeTitle = data.activeConversation?.title || '最新对话';
+        autoOpt.textContent = `自动跟随：${activeTitle}`;
+        els.convSelect.appendChild(autoOpt);
+        for (const c of data.conversations) {
+          const opt = document.createElement('option');
+          opt.value = c.conversationId;
+          opt.textContent = `${c.isHookActive ? '● ' : ''}${c.title}`;
+          els.convSelect.appendChild(opt);
+        }
+        els.convSelect.value = prev;
+      }
+      const turnsCount = data.recentTurnsCount ?? 0;
+      els.ctxPreviewBtn.textContent = `${turnsCount} 条消息`;
+      state.recentPreview = Array.isArray(data.recentPreview) ? data.recentPreview : [];
+      els.ctxPreview.innerHTML = '';
+      if (!state.recentPreview.length) {
+        const empty = document.createElement('div');
+        empty.style.color = 'var(--text-3)';
+        empty.textContent = '当前对话暂无历史消息（发送一轮对话后将自动纳入上下文）。';
+        els.ctxPreview.appendChild(empty);
+      } else {
+        for (const m of state.recentPreview) {
+          const row = document.createElement('div');
+          row.className = 'ctx-msg';
+          const badge = document.createElement('span');
+          badge.className = 'ctx-role';
+          badge.textContent = m.role === 'user' ? '你' : 'AI';
+          const txt = document.createElement('span');
+          txt.className = 'ctx-text';
+          txt.textContent = m.text;
+          row.appendChild(badge);
+          row.appendChild(txt);
+          els.ctxPreview.appendChild(row);
+        }
+      }
+      updateHeaderStatus();
+    }
+
+    // ------------------------------------------------------------------
+    // Ghost-Text Rendering & Animations
+    // ------------------------------------------------------------------
+    function isCursorAtEnd() {
+      const el = els.input;
+      return el.selectionStart === el.selectionEnd && el.selectionStart === el.value.length;
+    }
+
+    function syncBackdropScroll() {
+      els.ghostBackdrop.scrollTop = els.input.scrollTop;
+      els.ghostBackdrop.scrollLeft = els.input.scrollLeft;
+    }
+
+    function stopGhostReveal() {
+      if (state.ghostRafId) {
+        cancelAnimationFrame(state.ghostRafId);
+        state.ghostRafId = 0;
+      }
+    }
+
+    function animateGhostReveal(fullText) {
+      stopGhostReveal();
+      if (!fullText) {
+        state.ghostVisibleLen = 0;
+        renderGhost();
+        return;
+      }
+      state.ghostJustEntered = true;
+      if (!animEnabled() || !isCursorAtEnd() || fullText.length <= 2) {
+        state.ghostVisibleLen = fullText.length;
+        renderGhost();
+        return;
+      }
+      state.ghostVisibleLen = 1;
+      const total = fullText.length;
+      const duration = Math.min(250, Math.max(120, total * 9));
+      const startTime = performance.now();
+
+      function tick(now) {
+        if (state.ghostText !== fullText) {
+          state.ghostRafId = 0;
+          return;
+        }
+        const progress = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const nextLen = Math.max(1, Math.round(total * eased));
+        if (nextLen !== state.ghostVisibleLen) {
+          state.ghostVisibleLen = nextLen;
+          renderGhost();
+        }
+        if (progress < 1) {
+          state.ghostRafId = requestAnimationFrame(tick);
+        } else {
+          state.ghostVisibleLen = total;
+          state.ghostJustEntered = false;
+          state.ghostRafId = 0;
+          renderGhost();
+        }
+      }
+      renderGhost();
+      state.ghostRafId = requestAnimationFrame(tick);
+    }
+
+    function triggerAcceptFlash(beforeText, insertedText) {
+      if (!animEnabled() || !insertedText) return;
+      if (state.acceptFlash?.timer) clearTimeout(state.acceptFlash.timer);
+      state.acceptFlash = {
+        before: beforeText,
+        text: insertedText,
+        timer: setTimeout(() => {
+          state.acceptFlash = null;
+          renderGhost();
+        }, 500),
+      };
+    }
+
+    function renderGhost() {
+      const val = els.input.value;
+      els.clearBtn.style.display = val.length > 0 ? 'inline-flex' : 'none';
+      els.sendBtn.disabled = !val.trim();
+
+      const ghost = (!state.isComposing && state.ghostText) ? state.ghostText : '';
+      const visibleGhost = ghost ? ghost.slice(0, Math.max(1, state.ghostVisibleLen || ghost.length)) : '';
+      const atEnd = isCursorAtEnd();
+
+      const flash = state.acceptFlash;
+      if (flash && val.startsWith(flash.before + flash.text)) {
+        const afterFlash = val.slice((flash.before + flash.text).length);
+        if (afterFlash) {
+          state.acceptFlash = null;
+          els.acceptFlashSpan.className = '';
+          els.acceptFlashSpan.textContent = '';
+          els.mirrorBefore.textContent = val;
+        } else {
+          els.mirrorBefore.textContent = flash.before;
+          els.acceptFlashSpan.className = 'accept-flash';
+          els.acceptFlashSpan.textContent = flash.text;
+        }
+      } else {
+        els.acceptFlashSpan.className = '';
+        els.acceptFlashSpan.textContent = '';
+        els.mirrorBefore.textContent = val + (!ghost && val.endsWith('\n') ? '\u200b' : '');
+      }
+
+      if (ghost && atEnd) {
+        els.ghostInline.textContent = visibleGhost;
+        const cls = ['ghost-inline'];
+        if (animEnabled()) {
+          if (state.ghostJustEntered) cls.push('entering');
+          else cls.push('shimmer');
+        }
+        els.ghostInline.className = cls.join(' ');
+        els.ghostBadge.style.display = state.ghostVisibleLen >= ghost.length ? 'inline-flex' : 'none';
+        els.midBar.classList.remove('visible');
+      } else if (ghost && !atEnd) {
+        els.ghostInline.textContent = '';
+        els.ghostInline.className = 'ghost-inline';
+        els.ghostBadge.style.display = 'none';
+        els.midText.textContent = ghost;
+        els.midBar.classList.add('visible');
+      } else {
+        els.ghostInline.textContent = '';
+        els.ghostInline.className = 'ghost-inline';
+        els.ghostBadge.style.display = 'none';
+        els.midBar.classList.remove('visible');
+      }
+      syncBackdropScroll();
+    }
+
+    function clearGhost(animateDismiss = false) {
+      stopGhostReveal();
+      if (animateDismiss && animEnabled() && state.ghostText && isCursorAtEnd()) {
+        els.ghostInline.classList.add('dismissing');
+        els.ghostBadge.style.display = 'none';
+        setTimeout(() => {
+          state.ghostText = '';
+          state.ghostVisibleLen = 0;
+          state.ghostForPrefix = '';
+          renderGhost();
+        }, 130);
+        return;
+      }
+      state.ghostText = '';
+      state.ghostVisibleLen = 0;
+      state.ghostForPrefix = '';
+      renderGhost();
+    }
+
+    function nextChunkLength(str) {
+      if (!str) return 0;
+      const eng = str.match(/^\s*[A-Za-z0-9_./:-]+(?:\s+)?/);
+      if (eng) return eng[0].length;
+      const cjk = str.match(/^\s*[\u4e00-\u9fff]{1,4}[，。！？、；：,.!?;:]?/);
+      if (cjk) return cjk[0].length;
+      return Math.min(4, str.length);
+    }
+
+    function recordStatEvent(event, chars = 0) {
+      if (!state.connected) return;
+      app.callServerTool({
+        name: 'tab_composer_record_event',
+        arguments: { event, chars },
+      }).then((res) => {
+        const data = res?.structuredContent || safeParseContent(res);
+        if (data?.stats) renderStats(data.stats);
+      }).catch(() => {});
+    }
+
+    function acceptGhost(partial = false) {
+      if (!state.ghostText) return false;
+      stopGhostReveal();
+      const el = els.input;
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      const val = el.value;
+      const before = val.slice(0, start);
+      const insertText = partial ? state.ghostText.slice(0, nextChunkLength(state.ghostText)) : state.ghostText;
+      const remaining = partial ? state.ghostText.slice(insertText.length) : '';
+
+      el.value = before + insertText + val.slice(end);
+      const nextPos = start + insertText.length;
+      el.selectionStart = el.selectionEnd = nextPos;
+      state.ghostText = remaining;
+      state.ghostVisibleLen = remaining.length;
+      state.ghostJustEntered = false;
+      state.ghostForPrefix = el.value.slice(0, nextPos);
+      state.lastError = '';
+
+      if (end === val.length) {
+        triggerAcceptFlash(before, insertText);
+      }
+      pulseKeycap(partial ? els.kbdWord : els.kbdTab);
+      showFloatingDelta(insertText.trim().length || insertText.length);
+      recordStatEvent(partial ? 'partial_accept' : 'accept', insertText.length);
+
+      renderGhost();
+      el.focus();
+
+      if (!remaining && state.config?.autoTriggerAfterAccept !== false) {
+        schedulePrediction(false, 440);
+      }
+      return true;
+    }
+
+    // ------------------------------------------------------------------
+    // Prediction Pipeline
+    // ------------------------------------------------------------------
+    function schedulePrediction(forceFresh = false, customDelay = null) {
+      clearTimeout(state.debounceTimer);
+      if (!state.connected || !state.config?.enabled || state.isComposing || state.mentionActive) return;
+      const el = els.input;
+      const prefix = el.value.slice(0, el.selectionStart);
+      const minChars = Number(state.config.minChars || 2);
+      if (!prefix.trim() || (!forceFresh && prefix.trim().length < minChars)) {
+        clearGhost(false);
+        return;
+      }
+      const delay = customDelay ?? (forceFresh ? 10 : Number(state.config.debounceMs || 260));
+      state.debounceTimer = setTimeout(() => runPrediction(forceFresh), delay);
+    }
+
+    async function runPrediction(forceFresh = false) {
+      if (!state.connected || !state.config?.enabled || state.isComposing || state.mentionActive) return;
+      const el = els.input;
+      const cursor = el.selectionStart;
+      if (cursor !== el.selectionEnd) return;
+      const prefix = el.value.slice(0, cursor);
+      const suffix = el.value.slice(cursor);
+      const minChars = Number(state.config.minChars || 2);
+      if (!prefix.trim() || (!forceFresh && prefix.trim().length < minChars)) return;
+
+      if (state.inFlightPredicts >= 2 && !forceFresh) {
+        state.debounceTimer = setTimeout(() => runPrediction(false), 180);
+        return;
+      }
+
+      const seq = ++state.requestSeq;
+      state.inFlightPredicts++;
+      state.lastError = '';
+      updateHeaderStatus();
+
+      try {
+        const res = await app.callServerTool({
+          name: 'tab_composer_predict',
+          arguments: {
+            prefix,
+            suffix,
+            conversationId: state.selectedConvId || undefined,
+            requestId: seq,
+            forceFresh,
+          },
+        });
+        const data = res?.structuredContent || safeParseContent(res);
+        if (!data) return;
+
+        state.lastLatencyMs = data.latencyMs ?? null;
+        state.lastMode = data.mode || '';
+        state.lastError = data.error || '';
+        if (data.stats) renderStats(data.stats);
+
+        if (seq !== state.requestSeq) return;
+        const curPrefix = els.input.value.slice(0, els.input.selectionStart);
+        const comp = String(data.completion || '');
+
+        if (curPrefix === prefix) {
+          state.ghostText = comp;
+          state.ghostForPrefix = curPrefix;
+          animateGhostReveal(comp);
+        } else if (curPrefix.startsWith(prefix)) {
+          const typedExtra = curPrefix.slice(prefix.length);
+          if (comp.startsWith(typedExtra)) {
+            const trimmed = comp.slice(typedExtra.length);
+            state.ghostText = trimmed;
+            state.ghostForPrefix = curPrefix;
+            animateGhostReveal(trimmed);
+          } else {
+            clearGhost(false);
+          }
+        }
+      } catch (err) {
+        if (seq === state.requestSeq) {
+          state.lastError = err?.message || String(err);
+        }
+      } finally {
+        state.inFlightPredicts = Math.max(0, state.inFlightPredicts - 1);
+        updateHeaderStatus();
+      }
+    }
+
+    function safeParseContent(res) {
+      const txt = res?.content?.[0]?.text;
+      if (!txt) return null;
+      try { return JSON.parse(txt); } catch { return null; }
+    }
+
+    // ------------------------------------------------------------------
+    // @ Workspace File Mention Popover
+    // ------------------------------------------------------------------
+    function closeMention() {
+      state.mentionActive = false;
+      state.mentionStart = -1;
+      state.mentionFiles = [];
+      els.mentionPopover.classList.remove('open');
+      els.mentionPopover.innerHTML = '';
+    }
+
+    function renderMentionList() {
+      els.mentionPopover.innerHTML = '';
+      if (!state.mentionFiles.length) {
+        closeMention();
+        return;
+      }
+      state.mentionFiles.forEach((file, idx) => {
+        const item = document.createElement('div');
+        item.className = 'mention-item' + (idx === state.mentionIdx ? ' active' : '');
+        item.textContent = '@' + file;
+        item.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          pickMention(idx);
+        });
+        els.mentionPopover.appendChild(item);
+      });
+      els.mentionPopover.classList.add('open');
+    }
+
+    function pickMention(idx) {
+      const file = state.mentionFiles[idx];
+      if (!file || state.mentionStart < 0) return;
+      const el = els.input;
+      const cur = el.selectionStart;
+      const before = el.value.slice(0, state.mentionStart);
+      const after = el.value.slice(cur);
+      const inserted = '@' + file + ' ';
+      el.value = before + inserted + after;
+      const pos = before.length + inserted.length;
+      el.selectionStart = el.selectionEnd = pos;
+      closeMention();
+      clearGhost(false);
+      el.focus();
+      schedulePrediction(false, 220);
+    }
+
+    function checkMentionTrigger() {
+      const el = els.input;
+      const cursor = el.selectionStart;
+      if (cursor !== el.selectionEnd) { closeMention(); return; }
+      const before = el.value.slice(0, cursor);
+      const m = before.match(/(?:^|\s)@([^\s@]{0,40})$/);
+      if (!m) { if (state.mentionActive) closeMention(); return; }
+      state.mentionActive = true;
+      state.mentionStart = cursor - m[1].length - 1;
+      clearGhost(false);
+      const query = m[1];
+      clearTimeout(state.mentionTimer);
+      state.mentionTimer = setTimeout(async () => {
+        try {
+          const res = await app.callServerTool({
+            name: 'tab_composer_search_files',
+            arguments: { query, conversationId: state.selectedConvId || undefined, limit: 12 },
+          });
+          const data = res?.structuredContent || safeParseContent(res);
+          state.mentionFiles = data?.files || [];
+          state.mentionIdx = 0;
+          if (state.mentionActive) renderMentionList();
+        } catch {
+          closeMention();
+        }
+      }, 90);
+    }
+
+    // ------------------------------------------------------------------
+    // Send Message to Antigravity Conversation
+    // ------------------------------------------------------------------
+    async function sendCurrentMessage() {
+      const text = els.input.value.trim();
+      if (!text) return;
+
+      if (!state.canSendMessage) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('当前视图不支持直发，已复制到剪贴板');
+        } catch {
+          showToast('当前视图不支持直接发送消息');
+        }
+        return;
+      }
+
+      els.sendBtn.disabled = true;
+      clearTimeout(state.debounceTimer);
+      clearGhost(false);
+      closeMention();
+
+      try {
+        await app.sendMessage({ role: 'user', content: [{ type: 'text', text }] });
+        state.sentHistory.unshift(text);
+        if (state.sentHistory.length > 30) state.sentHistory.pop();
+        state.historyCursor = -1;
+        els.input.value = '';
+        state.acceptFlash = null;
+        renderGhost();
+        recordStatEvent('send', text.length);
+        showToast('已发送到当前对话');
+        setTimeout(() => refreshState(), 3200);
+      } catch (err) {
+        showToast('发送失败：' + (err?.message || String(err)));
+      } finally {
+        els.sendBtn.disabled = !els.input.value.trim();
+        els.input.focus();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Input Event Handlers
+    // ------------------------------------------------------------------
+    els.input.addEventListener('compositionstart', () => {
+      state.isComposing = true;
+      clearTimeout(state.debounceTimer);
+      renderGhost();
+    });
+
+    els.input.addEventListener('compositionend', () => {
+      state.isComposing = false;
+      handleInputChanged();
+    });
+
+    function handleInputChanged() {
+      const el = els.input;
+      const curPrefix = el.value.slice(0, el.selectionStart);
+      state.acceptFlash = null;
+
+      checkMentionTrigger();
+      if (state.mentionActive) { renderGhost(); return; }
+
+      if (state.ghostText && state.ghostForPrefix && curPrefix.startsWith(state.ghostForPrefix)) {
+        const extra = curPrefix.slice(state.ghostForPrefix.length);
+        if (extra && state.ghostText.startsWith(extra)) {
+          stopGhostReveal();
+          state.ghostText = state.ghostText.slice(extra.length);
+          state.ghostVisibleLen = state.ghostText.length;
+          state.ghostJustEntered = false;
+          state.ghostForPrefix = curPrefix;
+          renderGhost();
+          if (state.ghostText.length < 6) schedulePrediction(false);
+          return;
+        }
+      }
+
+      clearGhost(false);
+      schedulePrediction(false);
+    }
+
+    els.input.addEventListener('input', () => { if (!state.isComposing) handleInputChanged(); });
+    els.input.addEventListener('scroll', syncBackdropScroll);
+    els.input.addEventListener('click', () => { checkMentionTrigger(); renderGhost(); });
+
+    els.input.addEventListener('keydown', (e) => {
+      if (state.isComposing || e.isComposing) return;
+
+      if (state.mentionActive && state.mentionFiles.length) {
+        if (e.key === 'ArrowDown') { e.preventDefault(); state.mentionIdx = (state.mentionIdx + 1) % state.mentionFiles.length; renderMentionList(); return; }
+        if (e.key === 'ArrowUp') { e.preventDefault(); state.mentionIdx = (state.mentionIdx - 1 + state.mentionFiles.length) % state.mentionFiles.length; renderMentionList(); return; }
+        if (e.key === 'Tab' || e.key === 'Enter') { e.preventDefault(); pickMention(state.mentionIdx); return; }
+        if (e.key === 'Escape') { e.preventDefault(); closeMention(); return; }
+      }
+
+      if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && state.ghostText) {
+        e.preventDefault();
+        acceptGhost(false);
+        return;
+      }
+
+      if (e.key === 'ArrowRight' && (e.ctrlKey || e.altKey) && state.ghostText) {
+        e.preventDefault();
+        acceptGhost(true);
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        if (els.statsPopover.classList.contains('open')) { els.statsPopover.classList.remove('open'); return; }
+        if (els.drawerMask.classList.contains('open')) { closeDrawer(); return; }
+        if (state.ghostText) { e.preventDefault(); clearGhost(true); return; }
+      }
+
+      if ((e.altKey && e.code === 'Space') || (e.ctrlKey && e.key === '.')) {
+        e.preventDefault();
+        pulseKeycap(els.kbdFresh);
+        schedulePrediction(true, 0);
+        return;
+      }
+
+      if (e.key === 'ArrowUp' && !els.input.value && state.sentHistory.length) {
+        e.preventDefault();
+        state.historyCursor = Math.min(state.sentHistory.length - 1, state.historyCursor + 1);
+        els.input.value = state.sentHistory[state.historyCursor];
+        els.input.selectionStart = els.input.selectionEnd = els.input.value.length;
+        renderGhost();
+        return;
+      }
+
+      const sendMode = state.config?.sendKey || 'enter';
+      if (e.key === 'Enter') {
+        if (sendMode === 'enter' && !e.shiftKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); sendCurrentMessage(); return; }
+        if (sendMode === 'ctrl_enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendCurrentMessage(); return; }
+      }
+    });
+
+    // Quick Mode Segmented Control
+    document.querySelectorAll('.seg-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const nextStyle = btn.dataset.style;
+        if (!state.config || state.config.style === nextStyle) return;
+        state.config.style = nextStyle;
+        updateHeaderStatus();
+        try {
+          const res = await app.callServerTool({
+            name: 'tab_composer_save_config',
+            arguments: { config: { style: nextStyle } },
+          });
+          const data = res?.structuredContent || safeParseContent(res);
+          if (data?.config) state.config = data.config;
+          updateHeaderStatus();
+          if (els.input.value.trim()) schedulePrediction(true, 30);
+        } catch {}
+      });
+    });
+
+    // Stats Popover & GitHub Link
+    function toggleStatsPopover() {
+      const opening = !els.statsPopover.classList.contains('open');
+      els.statsPopover.classList.toggle('open', opening);
+      els.statsBtn.classList.toggle('active', opening);
+    }
+
+    els.statsBtn.addEventListener('click', toggleStatsPopover);
+    els.footerStatChip.addEventListener('click', toggleStatsPopover);
+    els.closeStatsBtn.addEventListener('click', () => {
+      els.statsPopover.classList.remove('open');
+      els.statsBtn.classList.remove('active');
+    });
+
+    els.resetStatsBtn.addEventListener('click', async () => {
+      try {
+        const res = await app.callServerTool({ name: 'tab_composer_reset_stats', arguments: {} });
+        const data = res?.structuredContent || safeParseContent(res);
+        if (data?.stats) renderStats(data.stats);
+        showToast('本地统计已清空');
+      } catch {}
+    });
+
+    els.githubBtn.addEventListener('click', () => openExternalUrl(state.repoUrl));
+
+    // Close stats popover on outside click
+    document.addEventListener('click', (e) => {
+      if (!els.statsPopover.classList.contains('open')) return;
+      if (els.statsPopover.contains(e.target) || els.statsBtn.contains(e.target) || els.footerStatChip.contains(e.target)) return;
+      els.statsPopover.classList.remove('open');
+      els.statsBtn.classList.remove('active');
+    });
+
+    // ------------------------------------------------------------------
+    // Settings Drawer + Custom Range Sliders + Parameter Profiles
+    // ------------------------------------------------------------------
+    function switchDrawerTab(tab) {
+      state.drawerTab = tab;
+      document.querySelectorAll('.drawer-nav-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.drawerTab === tab);
+      });
+      $('drawerTab-models').classList.toggle('section-hidden', tab !== 'models');
+      $('drawerTab-params').classList.toggle('section-hidden', tab !== 'params');
+    }
+
+    function updateSliderVisual(el) {
+      const min = Number(el.min);
+      const max = Number(el.max);
+      const val = Number(el.value);
+      const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+      el.style.setProperty('--pct', `${pct.toFixed(1)}%`);
+    }
+
+    function syncRangeLabels() {
+      els.tempVal.textContent = Number(els.tempRange.value).toFixed(2);
+      els.topPVal.textContent = Number(els.topPRange.value).toFixed(2);
+      els.maxTokensVal.textContent = String(els.maxTokensRange.value);
+      els.timeoutVal.textContent = `${Number(els.timeoutRange.value).toFixed(1)}s`;
+      els.debounceVal.textContent = `${els.debounceRange.value}ms`;
+      els.minCharsVal.textContent = `${els.minCharsRange.value} 字`;
+      els.turnsVal.textContent = `${els.turnsRange.value} 轮`;
+      [els.tempRange, els.topPRange, els.maxTokensRange, els.timeoutRange, els.debounceRange, els.minCharsRange, els.turnsRange]
+        .forEach(updateSliderVisual);
+      highlightMatchingProfile();
+    }
+
+    function highlightMatchingProfile() {
+      const curT = Number(els.tempRange.value);
+      const curTok = Number(els.maxTokensRange.value);
+      const curStyle = els.styleSelect.value;
+      document.querySelectorAll('.profile-card').forEach((card) => {
+        const p = PARAM_PROFILES[card.dataset.profile];
+        const match = p && Math.abs(p.temperature - curT) < 0.01 && p.maxTokens === curTok && p.style === curStyle;
+        card.classList.toggle('active', !!match);
+      });
+    }
+
+    document.querySelectorAll('.profile-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const p = PARAM_PROFILES[card.dataset.profile];
+        if (!p) return;
+        els.tempRange.value = String(p.temperature);
+        els.topPRange.value = String(p.topP);
+        els.maxTokensRange.value = String(p.maxTokens);
+        els.effortSelect.value = p.reasoningEffort;
+        els.debounceRange.value = String(p.debounceMs);
+        els.minCharsRange.value = String(p.minChars);
+        els.styleSelect.value = p.style;
+        syncRangeLabels();
+        showToast('已套用参数预设（保存后生效）');
+      });
+    });
+
+    function currentCatalogInfo() {
+      const cat = state.modelCatalog || FALLBACK_CATALOG;
+      const p = state.drawerProvider;
+      if (p === 'openai_compat') {
+        const presetInfo = cat.openai_compat?.presets?.[state.drawerCompatPreset]
+          || cat.openai_compat?.presets?.custom
+          || FALLBACK_CATALOG.openai_compat.presets.custom;
+        return {
+          models: presetInfo.models || [],
+          docsUrl: presetInfo.docsUrl || cat.openai_compat?.docsUrl || 'https://platform.openai.com/docs/models',
+        };
+      }
+      const entry = cat[p] || FALLBACK_CATALOG[p] || {};
+      return {
+        models: entry.models || [],
+        docsUrl: entry.docsUrl || 'https://platform.openai.com/docs/models',
+      };
+    }
+
+    function currentLiveCacheKey() {
+      return state.drawerProvider === 'openai_compat'
+        ? `openai_compat:${state.drawerCompatPreset}`
+        : state.drawerProvider;
+    }
+
+    function renderPresetModelChips() {
+      const { models } = currentCatalogInfo();
+      const curModel = els.activeModelInput.value.trim();
+      els.presetModelChips.innerHTML = '';
+      for (const m of models) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'model-chip' + (m.id === curModel ? ' selected' : '');
+        btn.title = m.desc || m.id;
+        const idSpan = document.createElement('span');
+        idSpan.textContent = m.id;
+        btn.appendChild(idSpan);
+        if (m.tag) {
+          const tag = document.createElement('span');
+          tag.className = 'model-chip-tag';
+          tag.textContent = m.tag;
+          btn.appendChild(tag);
+        }
+        btn.addEventListener('click', () => selectModelId(m.id));
+        els.presetModelChips.appendChild(btn);
+      }
+    }
+
+    function renderLiveModelsList() {
+      const key = currentLiveCacheKey();
+      const cached = state.liveModelsCache[key];
+      if (!cached) { els.liveModelsPanel.classList.remove('open'); return; }
+      els.liveModelsPanel.classList.add('open');
+      els.liveModelsStatus.className = 'live-models-header ' + (cached.ok ? 'ok' : 'err');
+      els.liveModelsStatus.textContent = cached.statusText;
+      els.liveModelsList.innerHTML = '';
+
+      if (!cached.ok || !cached.models?.length) { els.liveModelsFilter.style.display = 'none'; return; }
+      els.liveModelsFilter.style.display = 'block';
+      const q = els.liveModelsFilter.value.trim().toLowerCase();
+      const curModel = els.activeModelInput.value.trim();
+      const filtered = q
+        ? cached.models.filter((m) => m.id.toLowerCase().includes(q) || (m.desc || '').toLowerCase().includes(q))
+        : cached.models;
+
+      if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'padding:8px;font-size:11.5px;color:var(--text-3);text-align:center;';
+        empty.textContent = '没有匹配的模型名';
+        els.liveModelsList.appendChild(empty);
+        return;
+      }
+
+      for (const m of filtered.slice(0, 120)) {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'live-model-row' + (m.id === curModel ? ' selected' : '');
+        row.title = m.id + (m.desc ? ` — ${m.desc}` : '');
+        const idEl = document.createElement('span');
+        idEl.className = 'live-model-id';
+        idEl.textContent = m.id;
+        row.appendChild(idEl);
+        if (m.desc) {
+          const descEl = document.createElement('span');
+          descEl.className = 'live-model-desc';
+          descEl.textContent = m.desc;
+          row.appendChild(descEl);
+        }
+        row.addEventListener('click', () => {
+          selectModelId(m.id);
+          showToast(`已选用：${m.id}`);
+        });
+        els.liveModelsList.appendChild(row);
+      }
+    }
+
+    function selectModelId(modelId) {
+      els.activeModelInput.value = modelId;
+      state.draftModels[state.drawerProvider] = modelId;
+      renderPresetModelChips();
+      renderLiveModelsList();
+    }
+
+    function switchProviderTab(provider) {
+      if (els.activeModelInput.value.trim()) {
+        state.draftModels[state.drawerProvider] = els.activeModelInput.value.trim();
+      }
+      state.drawerProvider = provider;
+      document.querySelectorAll('.provider-tab').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.provider === provider);
+      });
+      ['openai', 'gemini', 'openai_compat', 'ollama'].forEach((p) => {
+        $('sec-' + p).classList.toggle('section-hidden', p !== provider);
+      });
+      els.activeModelInput.value = state.draftModels[provider] || '';
+      els.fetchModelsLabel.textContent = provider === 'ollama' ? '读取本机' : '获取列表';
+      els.liveModelsFilter.value = '';
+      els.testResultBox.className = 'test-box';
+      els.testResultBox.textContent = '';
+      renderPresetModelChips();
+      renderLiveModelsList();
+    }
+
+    function highlightPreset(preset) {
+      state.drawerCompatPreset = preset;
+      document.querySelectorAll('.preset-chip').forEach((chip) => {
+        chip.classList.toggle('active', chip.dataset.preset === preset);
+      });
+    }
+
+    function openDrawer(initialTab = 'models') {
+      els.statsPopover.classList.remove('open');
+      els.statsBtn.classList.remove('active');
+      const cfg = state.config;
+      if (cfg) {
+        const oa = cfg.providers?.openai || {};
+        els.openaiDirectKey.value = '';
+        els.openaiDirectKeyStatus.textContent = oa.hasApiKey ? `已保存 (${oa.apiKeyMasked})` : '未配置';
+        els.openaiDirectKeyStatus.style.color = oa.hasApiKey ? 'var(--ok)' : 'var(--warn)';
+        els.openaiDirectBaseUrl.value = oa.baseUrl || 'https://api.openai.com/v1';
+        state.draftModels.openai = oa.model || 'gpt-5.4-mini';
+
+        const g = cfg.providers?.gemini || {};
+        els.geminiKey.value = '';
+        els.geminiKeyStatus.textContent = g.hasApiKey ? `已保存 (${g.apiKeyMasked})` : '未配置';
+        els.geminiKeyStatus.style.color = g.hasApiKey ? 'var(--ok)' : 'var(--warn)';
+        els.geminiBaseUrl.value = g.baseUrl || 'https://generativelanguage.googleapis.com/v1beta';
+        state.draftModels.gemini = g.model || 'gemini-2.5-flash-lite';
+
+        const o = cfg.providers?.openai_compat || {};
+        els.compatKey.value = '';
+        els.compatKeyStatus.textContent = o.hasApiKey ? `已保存 (${o.apiKeyMasked})` : '未配置';
+        els.compatKeyStatus.style.color = o.hasApiKey ? 'var(--ok)' : 'var(--warn)';
+        els.compatBaseUrl.value = o.baseUrl || 'https://api.deepseek.com/v1';
+        state.draftModels.openai_compat = o.model || 'deepseek-chat';
+        highlightPreset(o.preset || 'deepseek');
+
+        const ol = cfg.providers?.ollama || {};
+        els.ollamaBaseUrl.value = ol.baseUrl || 'http://127.0.0.1:11434';
+        state.draftModels.ollama = ol.model || 'qwen2.5:1.5b';
+
+        els.tempRange.value = String(cfg.temperature ?? 0.25);
+        els.topPRange.value = String(cfg.topP ?? 1.0);
+        els.maxTokensRange.value = String(cfg.maxTokens ?? 96);
+        els.effortSelect.value = cfg.reasoningEffort || 'auto';
+        els.timeoutRange.value = String(cfg.timeoutSec ?? 8.5);
+        els.styleSelect.value = cfg.style === 'detailed' ? 'prompt_enhance' : (cfg.style || 'balanced');
+        els.customPromptHint.value = cfg.customPromptHint || '';
+        els.debounceRange.value = String(cfg.debounceMs ?? 260);
+        els.minCharsRange.value = String(cfg.minChars ?? 2);
+        els.turnsRange.value = String(cfg.contextTurns ?? 6);
+        els.sendKeySelect.value = cfg.sendKey || 'enter';
+        els.includeFilesCheck.checked = cfg.includeWorkspaceFiles !== false;
+        els.autoAfterAcceptCheck.checked = cfg.autoTriggerAfterAccept !== false;
+        els.enableAnimCheck.checked = cfg.enableAnimations !== false;
+        els.proxyInput.value = cfg.proxyUrl || '';
+        syncRangeLabels();
+
+        els.activeModelInput.value = '';
+        switchProviderTab(cfg.provider || 'openai');
+      }
+      switchDrawerTab(initialTab);
+      els.testResultBox.className = 'test-box';
+      els.drawerMask.classList.add('open');
+    }
+
+    function closeDrawer() {
+      els.drawerMask.classList.remove('open');
+      els.input.focus();
+    }
+
+    function collectDrawerConfig() {
+      state.draftModels[state.drawerProvider] = els.activeModelInput.value.trim();
+      return {
+        provider: state.drawerProvider,
+        temperature: Number(els.tempRange.value),
+        topP: Number(els.topPRange.value),
+        maxTokens: Number(els.maxTokensRange.value),
+        reasoningEffort: els.effortSelect.value,
+        timeoutSec: Number(els.timeoutRange.value),
+        style: els.styleSelect.value,
+        customPromptHint: els.customPromptHint.value.trim(),
+        debounceMs: Number(els.debounceRange.value),
+        minChars: Number(els.minCharsRange.value),
+        contextTurns: Number(els.turnsRange.value),
+        sendKey: els.sendKeySelect.value,
+        includeWorkspaceFiles: els.includeFilesCheck.checked,
+        autoTriggerAfterAccept: els.autoAfterAcceptCheck.checked,
+        enableAnimations: els.enableAnimCheck.checked,
+        proxyUrl: els.proxyInput.value.trim(),
+        providers: {
+          openai: {
+            apiKey: els.openaiDirectKey.value.trim(),
+            baseUrl: els.openaiDirectBaseUrl.value.trim() || 'https://api.openai.com/v1',
+            model: state.draftModels.openai || 'gpt-5.4-mini',
+          },
+          gemini: {
+            apiKey: els.geminiKey.value.trim(),
+            baseUrl: els.geminiBaseUrl.value.trim() || 'https://generativelanguage.googleapis.com/v1beta',
+            model: state.draftModels.gemini || 'gemini-2.5-flash-lite',
+          },
+          openai_compat: {
+            preset: state.drawerCompatPreset,
+            apiKey: els.compatKey.value.trim(),
+            baseUrl: els.compatBaseUrl.value.trim(),
+            model: state.draftModels.openai_compat || 'deepseek-chat',
+          },
+          ollama: {
+            baseUrl: els.ollamaBaseUrl.value.trim() || 'http://127.0.0.1:11434',
+            model: state.draftModels.ollama || 'qwen2.5:1.5b',
+          },
+        },
+      };
+    }
+
+    document.querySelectorAll('.drawer-nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchDrawerTab(btn.dataset.drawerTab));
+    });
+
+    document.querySelectorAll('.provider-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchProviderTab(btn.dataset.provider));
+    });
+
+    document.querySelectorAll('.preset-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const key = chip.dataset.preset;
+        highlightPreset(key);
+        const cat = state.modelCatalog || FALLBACK_CATALOG;
+        const presetInfo = cat.openai_compat?.presets?.[key];
+        if (presetInfo) {
+          if (presetInfo.baseUrl) els.compatBaseUrl.value = presetInfo.baseUrl;
+          if (presetInfo.models?.length) selectModelId(presetInfo.models[0].id);
+        }
+        renderPresetModelChips();
+        renderLiveModelsList();
+      });
+    });
+
+    els.activeModelInput.addEventListener('input', () => {
+      state.draftModels[state.drawerProvider] = els.activeModelInput.value.trim();
+      renderPresetModelChips();
+      renderLiveModelsList();
+    });
+
+    els.liveModelsFilter.addEventListener('input', renderLiveModelsList);
+    els.closeLiveModelsBtn.addEventListener('click', () => els.liveModelsPanel.classList.remove('open'));
+    els.openModelDocsBtn.addEventListener('click', () => openExternalUrl(currentCatalogInfo().docsUrl));
+
+    els.fetchModelsBtn.addEventListener('click', async () => {
+      const cacheKey = currentLiveCacheKey();
+      els.fetchModelsBtn.disabled = true;
+      els.fetchModelsLabel.textContent = '拉取中…';
+      els.liveModelsPanel.classList.add('open');
+      els.liveModelsStatus.className = 'live-models-header';
+      els.liveModelsStatus.textContent = '正在向官方接口拉取可用模型标准名…';
+      els.liveModelsList.innerHTML = '';
+
+      try {
+        const res = await app.callServerTool({
+          name: 'tab_composer_list_models',
+          arguments: { config: collectDrawerConfig() },
+        });
+        const data = res?.structuredContent || safeParseContent(res);
+        if (data?.ok) {
+          const cnt = data.count ?? (data.models?.length || 0);
+          state.liveModelsCache[cacheKey] = {
+            ok: true,
+            models: data.models || [],
+            statusText: cnt > 0
+              ? `已获取 ${cnt} 个官方模型（${data.latencyMs}ms），点击直接选用：`
+              : `已连接接口（${data.latencyMs}ms），但未返回文本模型`,
+          };
+        } else {
+          state.liveModelsCache[cacheKey] = {
+            ok: false,
+            models: [],
+            statusText: `获取失败：${data?.error || '未知错误'}`,
+          };
+        }
+      } catch (err) {
+        state.liveModelsCache[cacheKey] = {
+          ok: false,
+          models: [],
+          statusText: `获取异常：${err?.message || String(err)}`,
+        };
+      } finally {
+        els.fetchModelsBtn.disabled = false;
+        els.fetchModelsLabel.textContent = state.drawerProvider === 'ollama' ? '读取本机' : '获取列表';
+        renderLiveModelsList();
+      }
+    });
+
+    [els.tempRange, els.topPRange, els.maxTokensRange, els.timeoutRange, els.debounceRange, els.minCharsRange, els.turnsRange]
+      .forEach((el) => el.addEventListener('input', syncRangeLabels));
+    els.styleSelect.addEventListener('change', highlightMatchingProfile);
+
+    els.resetParamsBtn.addEventListener('click', () => {
+      els.tempRange.value = '0.25';
+      els.topPRange.value = '1.0';
+      els.maxTokensRange.value = '96';
+      els.effortSelect.value = 'auto';
+      els.timeoutRange.value = '8.5';
+      els.styleSelect.value = 'balanced';
+      els.customPromptHint.value = '';
+      els.debounceRange.value = '260';
+      els.minCharsRange.value = '2';
+      els.turnsRange.value = '6';
+      els.sendKeySelect.value = 'enter';
+      els.includeFilesCheck.checked = true;
+      els.autoAfterAcceptCheck.checked = true;
+      els.enableAnimCheck.checked = true;
+      syncRangeLabels();
+      showToast('已重置默认参数（保存后生效）');
+    });
+
+    els.settingsBtn.addEventListener('click', () => openDrawer('models'));
+    els.setupBannerBtn.addEventListener('click', () => openDrawer('models'));
+    els.quickParamPill.addEventListener('click', () => openDrawer('params'));
+    els.closeDrawerBtn.addEventListener('click', closeDrawer);
+    els.cancelDrawerBtn.addEventListener('click', closeDrawer);
+    els.drawerMask.addEventListener('click', (e) => { if (e.target === els.drawerMask) closeDrawer(); });
+
+    els.testConnBtn.addEventListener('click', async () => {
+      els.testConnBtn.disabled = true;
+      els.testConnLabel.textContent = '测试中…';
+      els.testResultBox.className = 'test-box';
+      try {
+        const res = await app.callServerTool({
+          name: 'tab_composer_test_connection',
+          arguments: { config: collectDrawerConfig() },
+        });
+        const data = res?.structuredContent || safeParseContent(res);
+        if (data?.ok) {
+          els.testResultBox.className = 'test-box ok';
+          els.testResultBox.textContent = `连接成功（${data.latencyMs}ms · ${data.model}）\n续写样例：「帮我检查一下这个函数的」→「${data.sample || '(空)'}」`;
+        } else {
+          els.testResultBox.className = 'test-box err';
+          els.testResultBox.textContent = `连接失败（${data?.latencyMs ?? 0}ms）：${data?.error || '未知错误'}`;
+        }
+      } catch (err) {
+        els.testResultBox.className = 'test-box err';
+        els.testResultBox.textContent = `测试异常：${err?.message || String(err)}`;
+      } finally {
+        els.testConnBtn.disabled = false;
+        els.testConnLabel.textContent = '测试连接';
+      }
+    });
+
+    els.saveSettingsBtn.addEventListener('click', async () => {
+      els.saveSettingsBtn.disabled = true;
+      try {
+        const res = await app.callServerTool({
+          name: 'tab_composer_save_config',
+          arguments: { config: collectDrawerConfig() },
+        });
+        const data = res?.structuredContent || safeParseContent(res);
+        if (data?.config) {
+          state.config = data.config;
+          state.lastError = '';
+          updateHeaderStatus();
+          closeDrawer();
+          showToast('设置已保存');
+          if (els.input.value.trim()) schedulePrediction(true, 50);
+        }
+      } catch (err) {
+        showToast('保存失败：' + (err?.message || String(err)));
+      } finally {
+        els.saveSettingsBtn.disabled = false;
+      }
+    });
+
+    els.toggleAutoBtn.addEventListener('click', async () => {
+      if (!state.config) return;
+      const nextEnabled = !state.config.enabled;
+      state.config.enabled = nextEnabled;
+      if (!nextEnabled) clearGhost(true);
+      updateHeaderStatus();
+      try {
+        await app.callServerTool({
+          name: 'tab_composer_save_config',
+          arguments: { config: { enabled: nextEnabled } },
+        });
+      } catch {}
+    });
+
+    els.ctxPreviewBtn.addEventListener('click', () => els.ctxAccordion.classList.toggle('open'));
+
+    els.refreshCtxBtn.addEventListener('click', async () => {
+      els.refreshCtxBtn.classList.add('spinning');
+      await refreshState(true);
+      setTimeout(() => els.refreshCtxBtn.classList.remove('spinning'), 450);
+    });
+
+    els.convSelect.addEventListener('change', () => {
+      state.selectedConvId = els.convSelect.value;
+      refreshState(false);
+    });
+
+    els.midAcceptAllBtn.addEventListener('click', () => acceptGhost(false));
+    els.midAcceptWordBtn.addEventListener('click', () => acceptGhost(true));
+    els.midDismissBtn.addEventListener('click', () => { clearGhost(true); els.input.focus(); });
+    els.clearBtn.addEventListener('click', () => {
+      els.input.value = '';
+      state.acceptFlash = null;
+      clearGhost(false);
+      els.input.focus();
+    });
+    els.sendBtn.addEventListener('click', sendCurrentMessage);
+
+    // ------------------------------------------------------------------
+    // MCP App Host Handshake & Initial Hydration
+    // ------------------------------------------------------------------
+    const app = new App({ name: 'Tab Composer', version: '1.4.0' }, {});
+
+    app.ontoolinput = ({ arguments: args }) => {
+      if (args?.initialDraft && !els.input.value) {
+        els.input.value = String(args.initialDraft);
+        renderGhost();
+      }
+    };
+
+    app.ontoolresult = (result) => {
+      const data = result?.structuredContent || safeParseContent(result);
+      if (data) {
+        if (data.initialDraft && !els.input.value) {
+          els.input.value = String(data.initialDraft);
+          renderGhost();
+        }
+        renderContextInfo(data);
+      }
+    };
+
+    app.onhostcontextchanged = (ctx) => applyHostCtx(ctx);
+
+    async function refreshState(notify = false) {
+      if (!state.connected) return;
+      try {
+        const res = await app.callServerTool({
+          name: 'tab_composer_get_state',
+          arguments: { conversationId: state.selectedConvId || undefined },
+        });
+        const data = res?.structuredContent || safeParseContent(res);
+        if (data) {
+          renderContextInfo(data);
+          if (notify) showToast('已同步最新上下文');
+        }
+      } catch {
+        if (notify) showToast('刷新上下文失败');
+      }
+    }
+
+    (async () => {
+      try {
+        await app.connect();
+        state.connected = true;
+        applyHostCtx(app.getHostContext());
+        const caps = app.getHostCapabilities();
+        state.canSendMessage = Boolean(caps?.message);
+        state.canOpenLinks = Boolean(caps?.openLinks);
+        await refreshState(false);
+        els.input.focus();
+      } catch (err) {
+        setStatus('error', '连接宿主失败：' + (err?.message || String(err)));
+      }
+    })();
+  </script>
+</body>
+</html>

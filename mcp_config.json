@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "composer": {
+      "command": "python",
+      "args": [
+        "-u",
+        "${PLUGIN_ROOT}/mcp/server.py",
+        "--data-dir",
+        "${PLUGIN_DATA}"
+      ],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PLUGIN_ROOT": "${PLUGIN_ROOT}",
+        "PLUGIN_DATA": "${PLUGIN_DATA}"
+      }
+    }
+  }
+}

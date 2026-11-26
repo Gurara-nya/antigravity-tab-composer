@@ -1,0 +1,21 @@
+{
+  "name": "tab-composer",
+  "displayName": "Tab Composer",
+  "version": "1.4.0",
+  "description": "AI-powered context-aware ghost-text input autocomplete (Tab to accept) in the Antigravity side pane, supporting OpenAI (GPT), Google Gemini API, OpenAI-compatible APIs, and local Ollama with live official model list discovery.",
+  "author": {
+    "name": "Gurara-nya",
+    "url": "https://github.com/Gurara-nya"
+  },
+  "homepage": "https://github.com/Gurara-nya/antigravity-tab-composer",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Gurara-nya/antigravity-tab-composer"
+  },
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开 Tab Composer 智能输入侧边栏",
+    "Open the Tab Composer side panel",
+    "打开侧边栏的智能补全输入框"
+  ]
+}
