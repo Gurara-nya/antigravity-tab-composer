@@ -37,9 +37,12 @@ def install(target: pathlib.Path, python_exe: str) -> None:
         src = REPO_ROOT / rel
         dst = target / rel
         if src.is_dir():
-            if dst.exists():
-                shutil.rmtree(dst)
-            shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+            shutil.copytree(
+                src,
+                dst,
+                dirs_exist_ok=True,
+                ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+            )
         else:
             shutil.copy2(src, dst)
 
