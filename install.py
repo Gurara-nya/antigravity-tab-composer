@@ -20,6 +20,7 @@ PLUGIN_ITEMS = [
     "plugin.json",
     "mcp_config.json",
     "hooks.json",
+    "launch_float.pyw",
     "assets",
     "hooks",
     "mcp",
@@ -85,12 +86,18 @@ def main() -> None:
     parser.add_argument("--target", type=pathlib.Path, default=default_target_dir(), help="Target plugin directory")
     parser.add_argument("--python", default=sys.executable, help="Python interpreter path to bind")
     parser.add_argument("--uninstall", action="store_true", help="Uninstall the plugin")
+    parser.add_argument("--float", dest="launch_float", action="store_true", help="Launch always-on-top floating window after install")
     args = parser.parse_args()
 
     if args.uninstall:
         uninstall(args.target)
     else:
         install(args.target, args.python)
+        if args.launch_float:
+            import subprocess
+            script = args.target / "mcp" / "floating.py"
+            subprocess.Popen([args.python, str(script)])
+            print("Launched Tab Composer Floating Companion (toggle anytime with Ctrl+Alt+T).")
 
 
 if __name__ == "__main__":

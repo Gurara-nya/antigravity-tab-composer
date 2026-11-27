@@ -1,7 +1,7 @@
 {
   "name": "tab-composer",
   "displayName": "Tab Composer",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "AI-powered context-aware ghost-text input autocomplete (Tab to accept) in the Antigravity side pane, supporting OpenAI (GPT), Google Gemini API, OpenAI-compatible APIs, and local Ollama with live official model list discovery.",
   "author": {
     "name": "Gurara-nya",

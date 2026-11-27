@@ -276,6 +276,12 @@
       color: var(--text-1);
     }
     #githubBtn:hover .ico { transform: scale(1.14) rotate(-6deg); }
+    #floatBtn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    #floatBtn:hover .ico { transform: translate(1px, -1px) scale(1.08); }
     #settingsBtn:hover .ico { transform: rotate(55deg); }
     #refreshCtxBtn:hover .ico { transform: rotate(180deg); }
     #refreshCtxBtn.spinning .ico { animation: spin360 0.65s linear infinite; }
@@ -1201,28 +1207,108 @@
 
     .drawer-nav {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      padding: 8px 14px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      padding: 8px 12px;
       background: var(--bg-2);
       border-bottom: 1px solid var(--border-1);
     }
 
     .drawer-nav-btn {
-      height: 31px;
+      height: 30px;
+      padding: 0 6px;
       border-radius: var(--radius-sm);
       border: 1px solid transparent;
       background: transparent;
       color: var(--text-2);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
+      white-space: nowrap;
       transition: all 0.18s var(--ease-spring);
+    }
+
+    /* Interactive Keybinding Recorder Rows */
+    .shortcut-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .shortcut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-1);
+      border: 1px solid var(--border-1);
+      transition: border-color 0.15s ease;
+    }
+
+    .shortcut-row:hover { border-color: var(--border-2); }
+
+    .shortcut-name {
+      font-size: 12px;
+      font-weight: 550;
+      color: var(--text-1);
+    }
+
+    .shortcut-sub {
+      font-size: 10.5px;
+      color: var(--text-3);
+    }
+
+    .hotkey-btn {
+      min-width: 96px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-2);
+      background: var(--bg-2);
+      color: var(--text-1);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s var(--ease-spring);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hotkey-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .hotkey-btn.recording {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      animation: recordPulse 1s infinite ease-in-out;
+    }
+
+    @keyframes recordPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .host-kbd-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-2);
+      padding: 3px 0;
     }
 
     .drawer-nav-btn:hover { color: var(--text-1); background: var(--bg-3); }
@@ -1763,6 +1849,13 @@
           <span id="toggleAutoLabel">补全开</span>
         </button>
 
+        <button type="button" id="floatBtn" class="icon-btn square" title="弹出置顶悬浮窗（支持全局快捷键呼出）">
+          <svg class="ico" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="16" rx="2.5" />
+            <rect x="11" y="10" width="7.5" height="6.5" rx="1.2" fill="currentColor" fill-opacity="0.22" />
+          </svg>
+        </button>
+
         <button type="button" id="statsBtn" class="icon-btn square" title="查看本地补全统计">
           <svg class="ico" viewBox="0 0 24 24">
             <path class="bar-1" d="M6 19v-5" />
@@ -1973,7 +2066,7 @@
               <rect x="4" y="4" width="16" height="16" rx="3" />
               <path d="M9 9h6v6H9z" />
             </svg>
-            模型与接口
+            模型
           </button>
           <button type="button" class="drawer-nav-btn" data-drawer-tab="params">
             <svg class="ico ico-sm" viewBox="0 0 24 24">
@@ -1982,7 +2075,14 @@
               <circle cx="15" cy="12" r="2" fill="var(--bg-1)" />
               <circle cx="11" cy="18" r="2" fill="var(--bg-1)" />
             </svg>
-            推理与参数
+            参数
+          </button>
+          <button type="button" class="drawer-nav-btn" data-drawer-tab="shortcuts">
+            <svg class="ico ico-sm" viewBox="0 0 24 24">
+              <rect x="2" y="5" width="20" height="14" rx="2.5" />
+              <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
+            </svg>
+            快捷键与悬浮
           </button>
         </div>
 
@@ -2268,6 +2368,111 @@
             </div>
           </div>
 
+          <!-- TAB 3: Shortcuts & Always-On-Top Floating Window -->
+          <div id="drawerTab-shortcuts" class="drawer-panel section-hidden">
+            <div class="settings-card">
+              <div class="card-heading">
+                <span>置顶悬浮窗模式</span>
+                <button type="button" id="launchFloatDrawerBtn" class="doc-link-btn">
+                  立即启动悬浮窗
+                  <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8" /></svg>
+                </button>
+              </div>
+
+              <div class="shortcut-row">
+                <div>
+                  <div class="shortcut-name">全局呼出 / 隐藏悬浮窗</div>
+                  <div class="shortcut-sub">悬浮伴随进程运行时全系统生效</div>
+                </div>
+                <button type="button" class="hotkey-btn" data-shortcut="globalFloat">Ctrl+Alt+T</button>
+              </div>
+
+              <div class="field">
+                <label for="floatSendModeSelect">悬浮窗回车发送动作</label>
+                <select id="floatSendModeSelect" class="select">
+                  <option value="paste_only">收起并自动贴入当前光标框（推荐，可继续发图）</option>
+                  <option value="paste_and_send">收起、自动贴入并立即回车发送</option>
+                  <option value="copy_only">仅复制到剪贴板</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <div class="field-row">
+                  <label for="floatOpacityRange">悬浮窗透明度</label>
+                  <span id="floatOpacityVal" class="range-val">96%</span>
+                </div>
+                <input id="floatOpacityRange" class="modern-range" type="range" min="70" max="100" step="2" value="96" />
+              </div>
+
+              <label class="switch-row">
+                <span class="switch-meta">
+                  <span class="switch-title">始终置顶（Always on Top）</span>
+                  <span class="switch-sub">保持悬浮在 Antigravity 和其他窗口上方</span>
+                </span>
+                <span class="switch">
+                  <input id="floatTopCheck" type="checkbox" checked />
+                  <span class="switch-track"></span>
+                </span>
+              </label>
+
+              <label class="switch-row">
+                <span class="switch-meta">
+                  <span class="switch-title">按 Esc 快速隐藏悬浮窗</span>
+                  <span class="switch-sub">无灰字/弹窗时按 Esc 瞬间隐藏并返回原窗口</span>
+                </span>
+                <span class="switch">
+                  <input id="floatEscHideCheck" type="checkbox" checked />
+                  <span class="switch-track"></span>
+                </span>
+              </label>
+            </div>
+
+            <div class="settings-card">
+              <div class="card-heading">
+                <span>面板内自定义快捷键（点击录制）</span>
+                <button type="button" id="resetShortcutsBtn" class="doc-link-btn">
+                  <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
+                  恢复默认
+                </button>
+              </div>
+
+              <div class="shortcut-list">
+                <div class="shortcut-row">
+                  <span class="shortcut-name">接受全部灰字补全</span>
+                  <button type="button" class="hotkey-btn" data-shortcut="acceptAll">Tab</button>
+                </div>
+                <div class="shortcut-row">
+                  <span class="shortcut-name">逐词 / 逐短语接受</span>
+                  <button type="button" class="hotkey-btn" data-shortcut="acceptWord">Ctrl+ArrowRight</button>
+                </div>
+                <div class="shortcut-row">
+                  <span class="shortcut-name">强制刷新预测</span>
+                  <button type="button" class="hotkey-btn" data-shortcut="refreshPredict">Alt+Space</button>
+                </div>
+                <div class="shortcut-row">
+                  <span class="shortcut-name">循环切换补全模式</span>
+                  <button type="button" class="hotkey-btn" data-shortcut="cycleStyle">Alt+M</button>
+                </div>
+                <div class="shortcut-row">
+                  <span class="shortcut-name">打开 / 关闭统计浮窗</span>
+                  <button type="button" class="hotkey-btn" data-shortcut="toggleStats">Alt+S</button>
+                </div>
+                <div class="shortcut-row">
+                  <span class="shortcut-name">打开 / 关闭设置中心</span>
+                  <button type="button" class="hotkey-btn" data-shortcut="openSettings">Ctrl+,</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-card">
+              <div class="card-heading"><span>Antigravity 宿主侧边栏快捷键速查</span></div>
+              <div class="host-kbd-row"><span>显示 / 隐藏右侧辅助面板</span><kbd>Ctrl+Shift+B</kbd></div>
+              <div class="host-kbd-row"><span>最大化 / 还原侧边栏</span><kbd>Ctrl+Shift+M</kbd></div>
+              <div class="host-kbd-row"><span>切换 Overview 插件面板</span><kbd>Ctrl+Alt+O</kbd></div>
+              <div class="host-kbd-row"><span>恢复刚关闭的侧边栏标签页</span><kbd>Ctrl+Shift+T</kbd></div>
+            </div>
+          </div>
+
           <div id="testResultBox" class="test-box"></div>
         </div>
 
@@ -2392,12 +2597,23 @@
       deep: { temperature: 0.35, topP: 1.0, maxTokens: 160, reasoningEffort: 'low', debounceMs: 320, minChars: 3, style: 'prompt_enhance' },
     };
 
+    const DEFAULT_SHORTCUTS = {
+      acceptAll: 'Tab',
+      acceptWord: 'Ctrl+ArrowRight',
+      refreshPredict: 'Alt+Space',
+      cycleStyle: 'Alt+M',
+      toggleStats: 'Alt+S',
+      openSettings: 'Ctrl+,',
+      globalFloat: 'Ctrl+Alt+T',
+    };
+
     const $ = (id) => document.getElementById(id);
     const els = {
       statusDot: $('statusDot'),
       statusText: $('statusText'),
       toggleAutoBtn: $('toggleAutoBtn'),
       toggleAutoLabel: $('toggleAutoLabel'),
+      floatBtn: $('floatBtn'),
       statsBtn: $('statsBtn'),
       githubBtn: $('githubBtn'),
       settingsBtn: $('settingsBtn'),
@@ -2495,6 +2711,13 @@
       autoAfterAcceptCheck: $('autoAfterAcceptCheck'),
       enableAnimCheck: $('enableAnimCheck'),
       proxyInput: $('proxyInput'),
+      launchFloatDrawerBtn: $('launchFloatDrawerBtn'),
+      floatSendModeSelect: $('floatSendModeSelect'),
+      floatOpacityRange: $('floatOpacityRange'),
+      floatOpacityVal: $('floatOpacityVal'),
+      floatTopCheck: $('floatTopCheck'),
+      floatEscHideCheck: $('floatEscHideCheck'),
+      resetShortcutsBtn: $('resetShortcutsBtn'),
     };
 
     const STYLE_ORDER = ['balanced', 'concise', 'prompt_enhance'];
@@ -2528,6 +2751,9 @@
       drawerTab: 'models',
       drawerProvider: 'openai',
       drawerCompatPreset: 'deepseek',
+      draftShortcuts: { ...DEFAULT_SHORTCUTS },
+      recordingShortcutKey: null,
+      isFloatingMode: Boolean(window.__TC_FLOATING_MODE__),
       draftModels: {
         openai: 'gpt-5.4-mini',
         gemini: 'gemini-2.5-flash-lite',
@@ -2666,6 +2892,55 @@
       });
     }
 
+    function formatShortcutLabel(combo) {
+      return String(combo || '')
+        .replace(/ArrowRight/g, '→')
+        .replace(/ArrowLeft/g, '←')
+        .replace(/ArrowUp/g, '↑')
+        .replace(/ArrowDown/g, '↓');
+    }
+
+    function eventToShortcutString(e) {
+      const ignored = new Set(['Control', 'Shift', 'Alt', 'Meta', 'OS']);
+      if (ignored.has(e.key)) return null;
+      const parts = [];
+      if (e.ctrlKey || e.metaKey) parts.push('Ctrl');
+      if (e.altKey) parts.push('Alt');
+      if (e.shiftKey) parts.push('Shift');
+      let key = e.key;
+      if (e.code === 'Space' || key === ' ') key = 'Space';
+      else if (key.length === 1) key = key.toUpperCase();
+      parts.push(key);
+      return parts.join('+');
+    }
+
+    function matchesShortcut(e, combo) {
+      if (!combo) return false;
+      const got = eventToShortcutString(e);
+      if (!got) return false;
+      return got.toLowerCase() === String(combo).trim().toLowerCase();
+    }
+
+    function activeShortcuts() {
+      return { ...DEFAULT_SHORTCUTS, ...(state.config?.shortcuts || {}) };
+    }
+
+    function updateShortcutHints() {
+      const sc = activeShortcuts();
+      els.kbdTab.textContent = formatShortcutLabel(sc.acceptAll);
+      els.kbdWord.textContent = formatShortcutLabel(sc.acceptWord);
+      els.kbdFresh.textContent = formatShortcutLabel(sc.refreshPredict);
+      els.ghostBadge.textContent = formatShortcutLabel(sc.acceptAll);
+      els.midAcceptAllBtn.textContent = `${formatShortcutLabel(sc.acceptAll)} 插入`;
+      els.midAcceptWordBtn.textContent = `${formatShortcutLabel(sc.acceptWord)} 逐词`;
+      if (state.isFloatingMode) {
+        els.floatBtn.title = `隐藏悬浮窗（Esc 或 ${sc.globalFloat}）`;
+        els.floatBtn.classList.add('active');
+      } else {
+        els.floatBtn.title = `弹出独立置顶悬浮窗（全局快捷键 ${sc.globalFloat}）`;
+      }
+    }
+
     function updateHeaderStatus() {
       const cfg = state.config;
       if (!cfg) {
@@ -2674,6 +2949,7 @@
       }
       document.body.classList.toggle('no-anim', cfg.enableAnimations === false);
       updateQuickStyleUI(cfg.style || 'balanced');
+      updateShortcutHints();
 
       const tStr = Number(cfg.temperature ?? 0.25).toFixed(2);
       const eff = cfg.reasoningEffort && cfg.reasoningEffort !== 'auto' ? ` · ${cfg.reasoningEffort}` : '';
@@ -2681,9 +2957,14 @@
 
       els.toggleAutoLabel.textContent = cfg.enabled ? '补全开' : '已暂停';
       els.toggleAutoBtn.classList.toggle('active', !!cfg.enabled);
-      els.sendBtnLabel.textContent = !state.canSendMessage
-        ? '复制'
-        : (cfg.sendKey === 'ctrl_enter' ? '发送 Ctrl+↵' : '发送');
+      if (state.isFloatingMode) {
+        const fm = cfg.floating?.sendMode || 'paste_only';
+        els.sendBtnLabel.textContent = fm === 'paste_and_send' ? '贴入并发送' : fm === 'copy_only' ? '复制' : '贴入光标处';
+      } else {
+        els.sendBtnLabel.textContent = !state.canSendMessage
+          ? '复制'
+          : (cfg.sendKey === 'ctrl_enter' ? '发送 Ctrl+↵' : '发送');
+      }
 
       const p = cfg.provider || 'openai';
       const pCfg = cfg.providers?.[p] || {};
@@ -3227,25 +3508,32 @@
         if (e.key === 'Escape') { e.preventDefault(); closeMention(); return; }
       }
 
-      if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && state.ghostText) {
+      const sc = activeShortcuts();
+
+      if (matchesShortcut(e, sc.acceptAll) && state.ghostText) {
         e.preventDefault();
         acceptGhost(false);
         return;
       }
 
-      if (e.key === 'ArrowRight' && (e.ctrlKey || e.altKey) && state.ghostText) {
+      if ((matchesShortcut(e, sc.acceptWord) || (e.key === 'ArrowRight' && e.altKey)) && state.ghostText) {
         e.preventDefault();
         acceptGhost(true);
         return;
       }
 
       if (e.key === 'Escape') {
-        if (els.statsPopover.classList.contains('open')) { els.statsPopover.classList.remove('open'); return; }
+        if (els.statsPopover.classList.contains('open')) { els.statsPopover.classList.remove('open'); els.statsBtn.classList.remove('active'); return; }
         if (els.drawerMask.classList.contains('open')) { closeDrawer(); return; }
         if (state.ghostText) { e.preventDefault(); clearGhost(true); return; }
+        if (state.isFloatingMode && state.config?.floating?.hideOnEsc !== false && typeof app.hideFloating === 'function') {
+          e.preventDefault();
+          app.hideFloating().catch(() => {});
+          return;
+        }
       }
 
-      if ((e.altKey && e.code === 'Space') || (e.ctrlKey && e.key === '.')) {
+      if (matchesShortcut(e, sc.refreshPredict) || (e.ctrlKey && e.key === '.')) {
         e.preventDefault();
         pulseKeycap(els.kbdFresh);
         schedulePrediction(true, 0);
@@ -3267,6 +3555,51 @@
         if (sendMode === 'ctrl_enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendCurrentMessage(); return; }
       }
     });
+
+    // Global in-panel shortcuts (cycleStyle, toggleStats, openSettings, plus hotkey recorder capture!)
+    document.addEventListener('keydown', (e) => {
+      if (state.recordingShortcutKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.key === 'Escape') {
+          stopRecordingShortcut();
+          return;
+        }
+        const combo = eventToShortcutString(e);
+        if (!combo) return;
+        if (state.recordingShortcutKey === 'globalFloat' && !combo.includes('+') && !/^F\d{1,2}$/i.test(combo)) {
+          showToast('全局快捷键需包含 Ctrl / Alt / Shift 或使用 F1-F12');
+          return;
+        }
+        state.draftShortcuts[state.recordingShortcutKey] = combo;
+        stopRecordingShortcut();
+        renderShortcutButtons();
+        showToast(`已录制：${formatShortcutLabel(combo)}（保存后生效）`);
+        return;
+      }
+
+      if (state.isComposing || e.isComposing) return;
+      const sc = activeShortcuts();
+      if (matchesShortcut(e, sc.openSettings)) {
+        e.preventDefault();
+        if (els.drawerMask.classList.contains('open')) closeDrawer();
+        else openDrawer('models');
+        return;
+      }
+      if (matchesShortcut(e, sc.toggleStats)) {
+        e.preventDefault();
+        toggleStatsPopover();
+        return;
+      }
+      if (matchesShortcut(e, sc.cycleStyle)) {
+        e.preventDefault();
+        const cur = state.config?.style || 'balanced';
+        const next = STYLE_ORDER[(STYLE_ORDER.indexOf(cur) + 1) % STYLE_ORDER.length];
+        const targetBtn = document.querySelector(`.seg-btn[data-style="${next}"]`);
+        if (targetBtn) targetBtn.click();
+        return;
+      }
+    }, true);
 
     // Quick Mode Segmented Control
     document.querySelectorAll('.seg-btn').forEach((btn) => {
@@ -3325,13 +3658,77 @@
     // Settings Drawer + Custom Range Sliders + Parameter Profiles
     // ------------------------------------------------------------------
     function switchDrawerTab(tab) {
+      stopRecordingShortcut();
       state.drawerTab = tab;
       document.querySelectorAll('.drawer-nav-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.drawerTab === tab);
       });
       $('drawerTab-models').classList.toggle('section-hidden', tab !== 'models');
       $('drawerTab-params').classList.toggle('section-hidden', tab !== 'params');
+      $('drawerTab-shortcuts').classList.toggle('section-hidden', tab !== 'shortcuts');
     }
+
+    function stopRecordingShortcut() {
+      state.recordingShortcutKey = null;
+      document.querySelectorAll('.hotkey-btn').forEach((btn) => btn.classList.remove('recording'));
+      renderShortcutButtons();
+    }
+
+    function renderShortcutButtons() {
+      document.querySelectorAll('.hotkey-btn').forEach((btn) => {
+        const key = btn.dataset.shortcut;
+        if (state.recordingShortcutKey === key) {
+          btn.textContent = '按下快捷键…';
+          btn.classList.add('recording');
+        } else {
+          btn.textContent = formatShortcutLabel(state.draftShortcuts[key] || DEFAULT_SHORTCUTS[key] || '');
+          btn.classList.remove('recording');
+        }
+      });
+    }
+
+    document.querySelectorAll('.hotkey-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.shortcut;
+        if (state.recordingShortcutKey === key) {
+          stopRecordingShortcut();
+        } else {
+          state.recordingShortcutKey = key;
+          renderShortcutButtons();
+        }
+      });
+    });
+
+    async function launchOrToggleFloating() {
+      if (state.isFloatingMode) {
+        if (typeof app.hideFloating === 'function') {
+          await app.hideFloating().catch(() => {});
+        }
+        return;
+      }
+      try {
+        const res = await app.callServerTool({ name: 'tab_composer_launch_floating', arguments: {} });
+        const data = res?.structuredContent || safeParseContent(res);
+        if (data?.ok) {
+          const hk = data.hotkey || activeShortcuts().globalFloat;
+          showToast(data.alreadyRunning ? `已唤起置顶悬浮窗（${hk}）` : `已启动置顶悬浮窗，随时按 ${hk} 呼出`);
+        } else {
+          showToast('启动悬浮窗失败');
+        }
+      } catch (err) {
+        showToast('启动悬浮窗异常：' + (err?.message || String(err)));
+      }
+    }
+
+    els.floatBtn.addEventListener('click', launchOrToggleFloating);
+    els.launchFloatDrawerBtn.addEventListener('click', launchOrToggleFloating);
+
+    els.resetShortcutsBtn.addEventListener('click', () => {
+      state.draftShortcuts = { ...DEFAULT_SHORTCUTS };
+      stopRecordingShortcut();
+      renderShortcutButtons();
+      showToast('已恢复默认快捷键（保存后生效）');
+    });
 
     function updateSliderVisual(el) {
       const min = Number(el.min);
@@ -3349,7 +3746,8 @@
       els.debounceVal.textContent = `${els.debounceRange.value}ms`;
       els.minCharsVal.textContent = `${els.minCharsRange.value} 字`;
       els.turnsVal.textContent = `${els.turnsRange.value} 轮`;
-      [els.tempRange, els.topPRange, els.maxTokensRange, els.timeoutRange, els.debounceRange, els.minCharsRange, els.turnsRange]
+      els.floatOpacityVal.textContent = `${els.floatOpacityRange.value}%`;
+      [els.tempRange, els.topPRange, els.maxTokensRange, els.timeoutRange, els.debounceRange, els.minCharsRange, els.turnsRange, els.floatOpacityRange]
         .forEach(updateSliderVisual);
       highlightMatchingProfile();
     }
@@ -3557,6 +3955,15 @@
         els.autoAfterAcceptCheck.checked = cfg.autoTriggerAfterAccept !== false;
         els.enableAnimCheck.checked = cfg.enableAnimations !== false;
         els.proxyInput.value = cfg.proxyUrl || '';
+
+        state.draftShortcuts = { ...DEFAULT_SHORTCUTS, ...(cfg.shortcuts || {}) };
+        renderShortcutButtons();
+        const fl = cfg.floating || {};
+        els.floatSendModeSelect.value = fl.sendMode || 'paste_only';
+        els.floatOpacityRange.value = String(Math.round((fl.opacity ?? 0.96) * 100));
+        els.floatTopCheck.checked = fl.alwaysOnTop !== false;
+        els.floatEscHideCheck.checked = fl.hideOnEsc !== false;
+
         syncRangeLabels();
 
         els.activeModelInput.value = '';
@@ -3591,6 +3998,13 @@
         autoTriggerAfterAccept: els.autoAfterAcceptCheck.checked,
         enableAnimations: els.enableAnimCheck.checked,
         proxyUrl: els.proxyInput.value.trim(),
+        shortcuts: { ...state.draftShortcuts },
+        floating: {
+          alwaysOnTop: els.floatTopCheck.checked,
+          hideOnEsc: els.floatEscHideCheck.checked,
+          opacity: Number(els.floatOpacityRange.value) / 100,
+          sendMode: els.floatSendModeSelect.value,
+        },
         providers: {
           openai: {
             apiKey: els.openaiDirectKey.value.trim(),
@@ -3693,7 +4107,7 @@
       }
     });
 
-    [els.tempRange, els.topPRange, els.maxTokensRange, els.timeoutRange, els.debounceRange, els.minCharsRange, els.turnsRange]
+    [els.tempRange, els.topPRange, els.maxTokensRange, els.timeoutRange, els.debounceRange, els.minCharsRange, els.turnsRange, els.floatOpacityRange]
       .forEach((el) => el.addEventListener('input', syncRangeLabels));
     els.styleSelect.addEventListener('change', highlightMatchingProfile);
 
@@ -3813,7 +4227,7 @@
     // ------------------------------------------------------------------
     // MCP App Host Handshake & Initial Hydration
     // ------------------------------------------------------------------
-    const app = new App({ name: 'Tab Composer', version: '1.4.0' }, {});
+    const app = new App({ name: 'Tab Composer', version: '1.5.0' }, {});
 
     app.ontoolinput = ({ arguments: args }) => {
       if (args?.initialDraft && !els.input.value) {

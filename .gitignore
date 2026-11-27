@@ -11,4 +11,6 @@ active_session.json
 recent_sessions.json
 config.json
 stats.json
+floating_state.json
+float_profile/
 *.tmp

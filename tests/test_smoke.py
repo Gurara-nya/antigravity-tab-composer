@@ -303,14 +303,87 @@ def test_mcp_server_and_models() -> None:
 
             r_rst = rpc("tools/call", {"name": "tab_composer_reset_stats", "arguments": {}}, 14)
             assert r_rst["result"]["structuredContent"]["stats"]["charsAccepted"] == 0
+
+            # Verify customizable shortcuts & floating config persistence
+            r_sc = rpc(
+                "tools/call",
+                {
+                    "name": "tab_composer_save_config",
+                    "arguments": {
+                        "config": {
+                            "shortcuts": {"acceptAll": "Tab", "globalFloat": "Alt+Shift+Space", "cycleStyle": "Alt+K"},
+                            "floating": {"alwaysOnTop": True, "opacity": 0.92, "sendMode": "paste_and_send", "hideOnEsc": True},
+                        }
+                    },
+                },
+                15,
+            )
+            fcfg = r_sc["result"]["structuredContent"]["config"]
+            assert fcfg["shortcuts"]["globalFloat"] == "Alt+Shift+Space"
+            assert fcfg["shortcuts"]["cycleStyle"] == "Alt+K"
+            assert fcfg["floating"]["opacity"] == 0.92 and fcfg["floating"]["sendMode"] == "paste_and_send"
         finally:
             proc.terminate()
             proc.wait(timeout=3)
             httpd.shutdown()
-    print("[PASS] MCP stdio server, UI assembly, OpenAI/Gemini/Ollama model discovery, and GPT-5 compat")
+    print("[PASS] MCP stdio server, UI assembly, OpenAI/Gemini/Ollama model discovery, GPT-5 compat, stats & shortcuts")
+
+
+def test_floating_bridge() -> None:
+    import urllib.error
+    import urllib.request
+
+    sys.path.insert(0, str(REPO_ROOT / "mcp"))
+    import floating
+
+    assert floating.parse_win32_hotkey("Ctrl+Alt+T") is not None
+    assert floating.parse_win32_hotkey("Alt+Shift+Space") is not None
+    assert floating.parse_win32_hotkey("F9") is not None
+    assert floating.parse_win32_hotkey("T") is None  # bare letter safely rejected
+
+    with tempfile.TemporaryDirectory() as tmp:
+        proc = subprocess.Popen(
+            [sys.executable, "-u", str(REPO_ROOT / "mcp" / "floating.py"), "--data-dir", tmp, "--no-browser"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        try:
+            assert proc.stdout
+            line = proc.stdout.readline().strip()
+            info = json.loads(line)
+            port, token = info["port"], info["token"]
+
+            # Unauthorized request must be rejected (403)
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=3)
+                raise AssertionError("Expected 403 for missing token")
+            except urllib.error.HTTPError as err:
+                assert err.code == 403
+
+            # Authorized HTML fetch must succeed and inject FloatingAppBridge
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/?token={token}", timeout=3) as r:
+                html = r.read().decode("utf-8")
+                assert "FloatingAppBridge" in html and "window.__TC_FLOATING_MODE__ = true" in html
+
+            # Authorized tool call over localhost HTTP bridge
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/tool",
+                data=json.dumps({"name": "tab_composer_get_state", "arguments": {}}).encode("utf-8"),
+                headers={"Content-Type": "application/json", "X-TC-Token": token},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=3) as r:
+                data = json.loads(r.read().decode("utf-8"))
+                assert "shortcuts" in data["structuredContent"]["config"]
+        finally:
+            proc.terminate()
+            proc.wait(timeout=3)
+    print("[PASS] Floating companion HTTP bridge, token auth, and Win32 hotkey parser")
 
 
 if __name__ == "__main__":
     test_hooks()
     test_mcp_server_and_models()
+    test_floating_bridge()
     print("All smoke tests passed.")

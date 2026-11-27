@@ -36,6 +36,26 @@ except ImportError:  # pragma: no cover - stdlib fallback
 VALID_PROVIDERS = ("openai", "gemini", "openai_compat", "ollama")
 VALID_STYLES = ("concise", "balanced", "prompt_enhance")
 VALID_REASONING_EFFORTS = ("auto", "none", "minimal", "low", "medium")
+VALID_FLOATING_SEND_MODES = ("paste_only", "paste_and_send", "copy_only")
+
+DEFAULT_SHORTCUTS: dict[str, str] = {
+    "acceptAll": "Tab",
+    "acceptWord": "Ctrl+ArrowRight",
+    "refreshPredict": "Alt+Space",
+    "cycleStyle": "Alt+M",
+    "toggleStats": "Alt+S",
+    "openSettings": "Ctrl+,",
+    "globalFloat": "Ctrl+Alt+T",
+}
+
+DEFAULT_FLOATING: dict[str, Any] = {
+    "alwaysOnTop": True,
+    "opacity": 0.96,
+    "width": 500,
+    "height": 580,
+    "sendMode": "paste_only",  # paste_only | paste_and_send | copy_only
+    "hideOnEsc": True,
+}
 
 MODEL_CATALOG: dict[str, Any] = {
     "openai": {
@@ -167,6 +187,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "autoTriggerAfterAccept": True,
     "enableAnimations": True,
     "proxyUrl": "",
+    "shortcuts": dict(DEFAULT_SHORTCUTS),
+    "floating": dict(DEFAULT_FLOATING),
     "providers": {
         "openai": {
             "apiKey": "",
@@ -523,6 +545,42 @@ def _clamp_config_values(cfg: dict[str, Any]) -> None:
     if cfg.get("sendKey") not in ("enter", "ctrl_enter"):
         cfg["sendKey"] = "enter"
 
+    # Shortcuts sanitization
+    sc = cfg.get("shortcuts")
+    if not isinstance(sc, dict):
+        sc = {}
+    merged_sc = dict(DEFAULT_SHORTCUTS)
+    for k, default_v in DEFAULT_SHORTCUTS.items():
+        val = sc.get(k)
+        if isinstance(val, str) and 1 <= len(val.strip()) <= 40:
+            merged_sc[k] = val.strip()
+        else:
+            merged_sc[k] = default_v
+    cfg["shortcuts"] = merged_sc
+
+    # Floating companion settings sanitization
+    fl = cfg.get("floating")
+    if not isinstance(fl, dict):
+        fl = {}
+    merged_fl = dict(DEFAULT_FLOATING)
+    merged_fl["alwaysOnTop"] = bool(fl.get("alwaysOnTop", DEFAULT_FLOATING["alwaysOnTop"]))
+    merged_fl["hideOnEsc"] = bool(fl.get("hideOnEsc", DEFAULT_FLOATING["hideOnEsc"]))
+    try:
+        merged_fl["opacity"] = round(max(0.7, min(1.0, float(fl.get("opacity", DEFAULT_FLOATING["opacity"])))), 2)
+    except Exception:
+        merged_fl["opacity"] = DEFAULT_FLOATING["opacity"]
+    try:
+        merged_fl["width"] = max(380, min(900, int(fl.get("width", DEFAULT_FLOATING["width"]))))
+    except Exception:
+        merged_fl["width"] = DEFAULT_FLOATING["width"]
+    try:
+        merged_fl["height"] = max(380, min(960, int(fl.get("height", DEFAULT_FLOATING["height"]))))
+    except Exception:
+        merged_fl["height"] = DEFAULT_FLOATING["height"]
+    sm = fl.get("sendMode")
+    merged_fl["sendMode"] = sm if sm in VALID_FLOATING_SEND_MODES else DEFAULT_FLOATING["sendMode"]
+    cfg["floating"] = merged_fl
+
 
 class TabComposerEngine:
     def __init__(self, data_dir: str | None = None) -> None:
@@ -762,6 +820,18 @@ class TabComposerEngine:
             ):
                 if top_key in patch and patch[top_key] is not None:
                     cfg[top_key] = patch[top_key]
+
+            if isinstance(patch.get("shortcuts"), dict):
+                cfg.setdefault("shortcuts", dict(DEFAULT_SHORTCUTS))
+                for k, v in patch["shortcuts"].items():
+                    if k in DEFAULT_SHORTCUTS and isinstance(v, str) and v.strip():
+                        cfg["shortcuts"][k] = v.strip()
+
+            if isinstance(patch.get("floating"), dict):
+                cfg.setdefault("floating", dict(DEFAULT_FLOATING))
+                for k, v in patch["floating"].items():
+                    if k in DEFAULT_FLOATING and v is not None:
+                        cfg["floating"][k] = v
 
             _clamp_config_values(cfg)
 

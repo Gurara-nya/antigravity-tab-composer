@@ -17,6 +17,7 @@ import json
 import os
 import pathlib
 import re
+import subprocess
 import sys
 import threading
 import traceback
@@ -160,6 +161,13 @@ TOOLS: list[dict[str, Any]] = [
         "name": "tab_composer_reset_stats",
         "title": "Reset local usage stats",
         "description": "Clear accumulated local completion usage statistics.",
+        "inputSchema": {"type": "object", "properties": {}},
+        "_meta": {"ui": {"visibility": ["app"]}},
+    },
+    {
+        "name": "tab_composer_launch_floating",
+        "title": "Launch always-on-top floating Tab Composer window",
+        "description": "Spawn or bring to front the standalone always-on-top floating Tab Composer window with global hotkey support.",
         "inputSchema": {"type": "object", "properties": {}},
         "_meta": {"ui": {"visibility": ["app"]}},
     },
@@ -357,6 +365,45 @@ def _handle_tool_call(engine: TabComposerEngine, name: str, args: dict[str, Any]
             "isError": False,
         }
 
+    if name == "tab_composer_launch_floating":
+        from floating import try_wake_existing_floating  # noqa: E402
+
+        cfg = engine.get_sanitized_config()
+        hotkey = (cfg.get("shortcuts") or {}).get("globalFloat") or "Ctrl+Alt+T"
+        if try_wake_existing_floating(engine.data_dir):
+            out = {"ok": True, "alreadyRunning": True, "hotkey": hotkey}
+            return {
+                "content": [{"type": "text", "text": json.dumps(out, ensure_ascii=False)}],
+                "structuredContent": out,
+                "isError": False,
+            }
+        script = PLUGIN_ROOT / "mcp" / "floating.py"
+        py_exe = sys.executable
+        if os.name == "nt":
+            pyw = pathlib.Path(py_exe).with_name("pythonw.exe")
+            if pyw.exists():
+                py_exe = str(pyw)
+        cmd = [py_exe, str(script), "--data-dir", str(engine.data_dir)]
+        popen_kwargs: dict[str, Any] = {
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+            "close_fds": True,
+        }
+        if os.name == "nt":
+            popen_kwargs["creationflags"] = (
+                subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
+            )
+        else:
+            popen_kwargs["start_new_session"] = True
+        subprocess.Popen(cmd, **popen_kwargs)
+        out = {"ok": True, "alreadyRunning": False, "hotkey": hotkey}
+        return {
+            "content": [{"type": "text", "text": json.dumps(out, ensure_ascii=False)}],
+            "structuredContent": out,
+            "isError": False,
+        }
+
     raise ValueError(f"Unknown tool: {name}")
 
 
@@ -396,7 +443,7 @@ def main() -> None:
                         "tools": {},
                         "resources": {},
                     },
-                    "serverInfo": {"name": "tab-composer", "version": "1.4.0"},
+                    "serverInfo": {"name": "tab-composer", "version": "1.5.0"},
                 }
                 write_msg({"jsonrpc": "2.0", "id": req_id, "result": res}, use_content_length)
             elif method == "ping":

@@ -3,7 +3,7 @@
   <h1>Antigravity Tab Composer</h1>
   <p>
     <a href="https://github.com/Gurara-nya/antigravity-tab-composer/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
-    <img src="https://img.shields.io/badge/version-v1.4.0-6e93ff.svg" alt="Version v1.4.0" />
+    <img src="https://img.shields.io/badge/version-v1.5.0-6e93ff.svg" alt="Version v1.5.0" />
     <img src="https://img.shields.io/badge/python-3.9%2B-3776ab.svg" alt="Python 3.9+" />
     <img src="https://img.shields.io/badge/Antigravity-MCP%20App-8b5cf6.svg" alt="Antigravity MCP App" />
   </p>
@@ -36,6 +36,12 @@
       <sub><strong>参数工作室 · 一键场景预设与精细推理参数调节</strong></sub>
     </td>
   </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/screenshots/settings-shortcuts.png" alt="Shortcuts & Always-On-Top Floating Companion" width="380" /><br />
+      <sub><strong>快捷键录制 & 置顶悬浮窗设置（支持全局热键 <code>Ctrl+Alt+T</code> 随时呼出）</strong></sub>
+    </td>
+  </tr>
 </table>
 
 ---
@@ -50,6 +56,10 @@
   - 顶部三段式滑动胶囊一键切换 **自然续写 / 极短词组 / Prompt 扩写**。
 - **本地离线使用统计（Local Analytics）**：
   - 实时统计累计节省输入字数、采纳次数与采纳率、平均推理延迟、缓存命中率及各后端调用分布，所有统计仅保存在本机 `${PLUGIN_DATA}/stats.json`，绝不上传。
+- **置顶悬浮窗模式 + 全局启动快捷键（Floating Companion）**：
+  - 点击顶栏的悬浮窗图标（或运行 `python install.py --float` / 双击 `launch_float.pyw`）即可拉起独立置顶悬浮窗，与侧边栏版共享同一套配置、API Key、上下文和统计。
+  - 支持系统全局热键（默认 **`Ctrl + Alt + T`**，可在设置中自由录制）在任何窗口随时呼出/隐藏；写完按 `Enter` 自动收起悬浮窗、焦点回到 Antigravity 原生输入框并精准粘贴（可选粘贴后立即回车发送），按 `Esc` 瞬间收起。
+  - 支持自定义悬浮窗**始终置顶**、**透明度（70%–100%）** 与 **全套可视化快捷键录制**。
 - **完整可视化的推理与交互参数面板**：
   - 内置 **极速轻量 / 日常均衡 / 深度指令** 三套一键场景配置，支持精细调节 `Temperature`、`Top-P`、`Max Tokens`、`Reasoning Effort`（思考深度）、请求超时、停顿防抖延迟、最少触发字数、上下文轮数（支持设为 `0` 关闭）、自定义补全偏好提示词及一键恢复默认参数。
 - **四大后端 + 官方模型标准名一键拉取**：
@@ -131,15 +141,22 @@ git clone https://github.com/Gurara-nya/antigravity-tab-composer.git ~/.gemini/c
 
 ## ⌨️ 快捷键 / Shortcuts
 
-| 快捷键 | 功能 |
-| :--- | :--- |
-| `Tab` | 接受全部灰字预测（或在 `@` 菜单中选中文件） |
-| `Ctrl + →` / `Alt + →` | 逐词 / 逐短语接受部分预测 |
-| `Esc` | 忽略当前预测 / 关闭浮窗或抽屉 |
-| `Alt + Space` / `Ctrl + .` | 立即强制重新预测 |
-| `@` | 模糊搜索并插入工作区文件路径 |
-| `↑`（输入框为空时） | 回溯上一条已发送的消息 |
-| `Enter` / `Shift + Enter` | 发送消息 / 换行（可在设置切换为 `Ctrl + Enter` 发送） |
+> 所有面板内快捷键与悬浮窗全局热键均可在 **设置 → 快捷键与悬浮** 中点击录制自由修改。
+
+| 快捷键（默认） | 适用范围 | 功能 |
+| :--- | :--- | :--- |
+| `Ctrl + Shift + B` (`Cmd + Shift + B`) | Antigravity 原生 | 显示 / 隐藏右侧辅助面板 |
+| `Ctrl + Shift + M` (`Cmd + Shift + M`) | Antigravity 原生 | 最大化 / 还原右侧辅助面板 |
+| `Ctrl + Alt + T` | 悬浮窗全局热键 | 任意窗口随时呼出 / 隐藏置顶悬浮窗 |
+| `Tab` | 面板 / 悬浮窗 | 接受全部灰字预测（或在 `@` 菜单中选中文件） |
+| `Ctrl + →` / `Alt + →` | 面板 / 悬浮窗 | 逐词 / 逐短语接受部分预测 |
+| `Alt + Space` / `Ctrl + .` | 面板 / 悬浮窗 | 立即强制重新预测 |
+| `Alt + M` | 面板 / 悬浮窗 | 循环切换补全模式（自然 / 极短 / Prompt 扩写） |
+| `Alt + S` | 面板 / 悬浮窗 | 打开 / 关闭本地统计浮窗 |
+| `Ctrl + ,` | 面板 / 悬浮窗 | 打开 / 关闭设置中心 |
+| `Esc` | 面板 / 悬浮窗 | 忽略预测 / 关闭浮窗（悬浮窗无弹窗时瞬间隐藏） |
+| `@` | 面板 / 悬浮窗 | 模糊搜索并插入工作区文件路径 |
+| `Enter` / `Shift + Enter` | 面板 / 悬浮窗 | 发送（或自动贴入原输入框） / 换行 |
 
 ---
 
